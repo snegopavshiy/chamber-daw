@@ -43,6 +43,29 @@ input[type=range]{width:84px;height:40px;margin:0}
 .card label{display:flex;justify-content:space-between;align-items:center}
 .card input[type=range]{width:60%}
 #ms{color:var(--mut);min-height:16px}
+button,select,input[type=number],input[type=text]{border-radius:14px;transition:background .15s}
+.row{gap:8px}
+#tv{flex:1;overflow:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-content:start}
+#tv[hidden],#ed[hidden]{display:none}
+#ed{flex:1;display:flex;flex-direction:column;min-height:0}
+#sc{min-height:0}
+.tc{background:var(--pan);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:20px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.th{display:flex;gap:6px;align-items:center}.th input[type=text]{flex:1;min-width:0;font-weight:600}
+.dot{width:40px;padding:0;background:var(--c)!important}
+.tc canvas{width:100%;height:46px;border-radius:12px;background:var(--rowa)}
+.tc summary{height:36px;display:flex;align-items:center;color:var(--mut);cursor:pointer}
+.tf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.lb{display:flex;align-items:center;gap:4px;flex:1;color:var(--mut);font-size:12px}.lb input{flex:1;min-width:70px;width:auto}
+.fxc{display:flex;align-items:center;gap:6px;width:100%}.fxc input{flex:1}.fxc button{height:32px;min-width:32px;padding:0}
+.addt{height:56px;border-style:dashed}
+#cm{position:fixed;inset:0;z-index:12}#cm[hidden]{display:none}
+#cm div{position:absolute;background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:6px;box-shadow:0 8px 30px rgba(0,0,0,.3);display:flex;flex-direction:column;min-width:210px}
+#cm button{border:0;background:none;text-align:left;height:44px}
+.card details{border:1px solid var(--line);border-radius:14px;padding:0 12px 12px}
+.card summary{height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.card details>button{display:block;width:100%;margin-top:8px}.card details>label{margin-top:8px}
+body.hT #tabs,body.hP #tl{display:none}
+@media (orientation:landscape) and (max-height:520px){.row{padding:3px 8px}button,select,input[type=number],input[type=text]{height:34px}#tabs{display:none}#tv{padding:6px}.card{max-height:100%}}
 </style>
 </head>
 <body>
@@ -52,36 +75,34 @@ input[type=range]{width:84px;height:40px;margin:0}
   <input id="bv" type="number" min="40" max="220" inputmode="numeric">
   <select id="nu"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select>
   <span class="sp"></span>
-  <button id="un">↶</button><button id="rd">↷</button><button id="mm">⋯</button>
+  <button id="un">↶</button><button id="rd">↷</button><button id="mm">⚙</button>
  </div>
- <div class="row" id="tabs"></div>
- <div class="row">
-  <select id="ins"></select>
-  <input id="nm" type="text" maxlength="14">
-  <button id="mu">M</button><button id="so">S</button>
-  <input id="vo" type="range" min="0" max="100"><input id="pn" type="range" min="-100" max="100">
-  <button id="co"></button><button id="dt">🗑</button>
+ <div id="tv"></div>
+ <div id="ed" hidden>
+  <div class="row"><button id="bk">← Дорожки</button><select id="ins"></select><button id="mu">M</button><button id="so">S</button></div>
+  <div class="row" id="tabs"></div>
+  <div class="row" id="tl">
+   <button data-m="draw">✏️</button><button data-m="erase">🧽</button><button data-m="hand">✋</button>
+   <select id="gr"><option value="1">сетка 1/16</option><option value="2">сетка 1/8</option><option value="4">сетка 1/4</option></select>
+   <select id="ln"><option value="1">1/16</option><option value="2">1/8</option><option value="4">1/4</option><option value="8">1/2</option><option value="12">3/4</option><option value="16">1</option></select>
+   <button id="xa">↔+</button><button id="xb">↔−</button><button id="ya">↕+</button><button id="yb">↕−</button>
+  </div>
+  <div id="sc"><div id="in2"><canvas id="K"></canvas><div id="gw"><canvas id="G"></canvas><div id="ph"></div></div></div></div>
  </div>
- <div class="row">
-  <button data-m="draw">✏️</button><button data-m="erase">🧽</button><button data-m="hand">✋</button><button data-m="sel">⬚</button>
-  <select id="gr"><option value="1">сетка 1/16</option><option value="2">сетка 1/8</option><option value="4">сетка 1/4</option></select>
-  <select id="ln"><option value="1">1/16</option><option value="2">1/8</option><option value="4">1/4</option><option value="8">1/2</option><option value="12">3/4</option><option value="16">1</option></select>
-  <button id="xa">↔+</button><button id="xb">↔−</button><button id="ya">↕+</button><button id="yb">↕−</button>
-  <button id="sd">⧉ копия</button><button id="sx">🗑 нот</button>
- </div>
- <div id="sc"><div id="in2"><canvas id="K"></canvas><div id="gw"><canvas id="G"></canvas><div id="ph"></div></div></div></div>
 </div>
 <div id="mn" hidden><div class="card">
- <b>Микшер и проект</b>
- <label>Общий реверб <input id="rv" type="range" min="0" max="100"></label>
- <label>Тактов <span class="st"><button id="bm">−</button><span id="bs"></span><button id="bp">+</button></span></label>
- <button id="xp">Сохранить проект (.json)</button>
- <button id="lo">Загрузить проект</button>
- <button id="xw">Экспорт WAV (в .zip)</button>
- <button id="xm">Экспорт MIDI (в .zip)</button>
- <button id="nw">Новый проект</button>
+ <b>Настройки</b>
+ <details open><summary>Проект</summary>
+  <label>Тактов <span class="st"><button id="bm">−</button><span id="bs"></span><button id="bp">+</button></span></label>
+  <button id="xp">Сохранить проект (.json)</button><button id="lo">Загрузить проект</button><button id="nw">Новый проект</button></details>
+ <details><summary>Звук</summary><label>Общий реверб <input id="rv" type="range" min="0" max="100"></label></details>
+ <details><summary>Экспорт</summary><button id="xw">Экспорт WAV</button><button id="xm">Экспорт MIDI</button></details>
+ <details><summary>Вид</summary>
+  <label>Вкладки дорожек в редакторе <input id="vt" type="checkbox"></label>
+  <label>Панель инструментов <input id="vp" type="checkbox"></label></details>
  <div id="ms"></div><button id="cl">Закрыть</button>
 </div></div>
+<div id="cm" hidden></div>
 <input type="file" id="lf" accept=".json,application/json" hidden>
 <script>
 const MAX=84,MIN=36,N=MAX-MIN+1,KW=46;let SW=30,RH=22;
@@ -95,15 +116,15 @@ const INST={
  piano:{n:'Фортепиано',w:['triangle','sine'],det:1,att:.004,rel:1.4,lp:4000,pluck:1,pr:0}
 };
 const COL=['#6f8bff','#ff8f6b','#4fcf9a','#f0be45','#c77dff','#ff6b9a','#4ec9e0','#9aa4b8'];
-const mkT=(n,inst,i,notes=[])=>({n,inst,mute:false,solo:false,vol:.8,pan:0,ci:i%COL.length,notes});
-let S={bpm:90,bars:4,num:4,len:4,grid:1,mode:'draw',cur:0,loop:true,metro:false,rev:.3,zx:30,zy:22,tracks:[
+const mkT=(n,inst,i,notes=[])=>({n,inst,mute:false,solo:false,vol:.8,pan:0,ci:i%COL.length,fx:[],notes});
+let S={hT:false,hP:false,bpm:90,bars:4,num:4,len:4,grid:1,mode:'draw',cur:0,loop:true,metro:false,rev:.3,zx:30,zy:22,tracks:[
  mkT('Скрипка','strings',0,[{p:74,s:0,l:4},{p:77,s:4,l:4},{p:81,s:8,l:4},{p:79,s:12,l:2},{p:77,s:14,l:2},{p:76,s:16,l:8},{p:74,s:24,l:8}]),
  mkT('Виолончель','cello',1,[{p:50,s:0,l:16},{p:45,s:16,l:16}]),
  mkT('Флейта','flute',2),mkT('Фортепиано','piano',3)]};
 try{const d=JSON.parse(localStorage.getItem('chamberdaw2')||'null');if(d&&Array.isArray(d.tracks)&&d.tracks.length)S=Object.assign(S,d)}catch(e){}
-S.mode='draw';SW=S.zx;RH=S.zy;
+S.mode='draw';S.view='tracks';S.tracks.forEach(T=>{T.fx=T.fx||[]});SW=S.zx;RH=S.zy;
 const $=id=>document.getElementById(id),tr=()=>S.tracks[S.cur],SPB=()=>S.num*4,LN=()=>S.bars*SPB(),cl=(x,a,b)=>Math.max(a,Math.min(b,x));
-const proj=()=>{const{bpm,bars,num,len,grid,rev,zx,zy,cur,tracks,loop,metro}=S;return{bpm,bars,num,len,grid,rev,zx,zy,cur,tracks,loop,metro}};
+const proj=()=>{const{bpm,bars,num,len,grid,rev,zx,zy,cur,tracks,loop,metro,hT,hP}=S;return{bpm,bars,num,len,grid,rev,zx,zy,cur,tracks,loop,metro,hT,hP}};
 function save(){try{localStorage.setItem('chamberdaw2',JSON.stringify(proj()))}catch(e){}}
 let hist=[],fut=[],sel=new Set();
 const sn=()=>JSON.stringify({t:S.tracks,b:S.bars,n:S.num,p:S.bpm,c:S.cur});
@@ -114,15 +135,19 @@ function fit(){S.tracks.forEach(T=>T.notes=T.notes.filter(n=>n.s<LN()).map(n=>({
 /* ---------- audio ---------- */
 let ctx,M,playing=false,nl=0,t0=0,timer=0,passes=0;
 const act=T=>!T.mute&&(!S.tracks.some(x=>x.solo)||T.solo);
+const FX={
+ delay:{n:'Дилей',build:(c,v)=>{const i=c.createGain(),o=c.createGain(),d=c.createDelay(1),f=c.createGain(),w=c.createGain();d.delayTime.value=.3;f.gain.value=.35;i.connect(o);i.connect(d);d.connect(f);f.connect(d);d.connect(w);w.connect(o);const set=v=>{w.gain.value=v};set(v);return{i,o,set}}},
+ filter:{n:'Фильтр',build:(c,v)=>{const f=c.createBiquadFilter();f.type='lowpass';f.Q.value=.7;const set=v=>{f.frequency.value=200+v*v*12000};set(v);return{i:f,o:f,set}}}
+};
 function mk(c){
  const m=c.createGain();m.gain.value=.9;m.connect(c.destination);
  if(!c._ir){const n=c.sampleRate*2.2|0,b=c.createBuffer(2,n,c.sampleRate);
   for(let k=0;k<2;k++){const d=b.getChannelData(k);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.5)}c._ir=b}
  const cv=c.createConvolver();cv.buffer=c._ir;const w=c.createGain();w.gain.value=S.rev;m.connect(cv);cv.connect(w);w.connect(c.destination);
- const t=S.tracks.map(T=>{const g=c.createGain(),p=c.createStereoPanner();g.gain.value=act(T)?T.vol:0;p.pan.value=T.pan;g.connect(p);p.connect(m);return{g,p}});
+ const t=S.tracks.map(T=>{const g=c.createGain(),p=c.createStereoPanner(),fx=[];g.gain.value=act(T)?T.vol:0;p.pan.value=T.pan;let l=g;T.fx.forEach(x=>{const b=FX[x.t].build(c,x.v);l.connect(b.i);l=b.o;fx.push(b)});l.connect(p);p.connect(m);return{g,p,fx}});
  return{m,w,t};
 }
-function mix(){if(!M)return;const n=ctx.currentTime;S.tracks.forEach((T,i)=>{const x=M.t[i];if(x){x.g.gain.setTargetAtTime(act(T)?T.vol:0,n,.02);x.p.pan.setTargetAtTime(T.pan,n,.02)}});M.w.gain.setTargetAtTime(S.rev,n,.05)}
+function mix(){if(!M)return;const n=ctx.currentTime;S.tracks.forEach((T,i)=>{const x=M.t[i];if(x){x.g.gain.setTargetAtTime(act(T)?T.vol:0,n,.02);x.p.pan.setTargetAtTime(T.pan,n,.02);x.fx.forEach((b,j)=>T.fx[j]&&b.set(T.fx[j].v))}});M.w.gain.setTargetAtTime(S.rev,n,.05)}
 function ensure(){
  if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();
  if(ctx.state!='running')ctx.resume();
@@ -245,31 +270,37 @@ function tabs(){
 function ui(){
  const T=tr();
  $('bv').value=S.bpm;$('nu').value=S.num;$('bs').textContent=S.bars;$('rv').value=S.rev*100;
- tabs();
  $('ins').innerHTML=Object.keys(INST).map(k=>`<option value="${k}"${k==T.inst?' selected':''}>${INST[k].n}</option>`).join('');
- $('nm').value=T.n;$('mu').classList.toggle('on',T.mute);$('so').classList.toggle('on',T.solo);
- $('vo').value=T.vol*100;$('pn').value=T.pan*100;$('co').style.background=COL[T.ci];
+ $('mu').classList.toggle('on',T.mute);$('so').classList.toggle('on',T.solo);
  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==S.mode));
  $('ln').value=S.len;$('gr').value=S.grid;$('lp').classList.toggle('on',S.loop);$('me').classList.toggle('on',S.metro);
- $('sd').style.display=$('sx').style.display=sel.size?'':'none';
+ document.body.classList.toggle('hT',!!S.hT);document.body.classList.toggle('hP',!!S.hP);$('vt').checked=!S.hT;$('vp').checked=!S.hP;
+ $('tv').hidden=S.view!='tracks';$('ed').hidden=S.view!='roll';
  G.style.touchAction=S.mode=='hand'?'pan-x pan-y':'none';
+ tabs();if(S.view=='tracks')renderTracks();
 }
 
 /* ---------- editing ---------- */
 function pos(e){const r=G.getBoundingClientRect(),x=(e.clientX-r.left)/SW,y=(e.clientY-r.top)/RH;return{x,y,s:Math.floor(x),p:MAX-Math.floor(y)}}
 const hit=q=>tr().notes.find(n=>n.p==q.p&&q.s>=n.s&&q.s<n.s+n.l);
+let lp=null;const lpc=()=>{if(lp){clearTimeout(lp.t);lp=null}};
 G.onpointerdown=e=>{
  if(S.mode=='hand')return;
  G.setPointerCapture(e.pointerId);const q=pos(e);
  if(q.s<0||q.s>=LN()||q.p<MIN||q.p>MAX)return;
  if(S.mode=='sel'){drag={t:'box',a:q,b:q};sel.clear();draw();return}
- snap();const n=hit(q),g=S.grid;
+ snap();const n=hit(q),g=S.grid;let made=null;
  if(S.mode=='erase'){drag={t:'erase'};if(n){tr().notes.splice(tr().notes.indexOf(n),1);draw()}return}
  if(n){const edge=Math.min(.5,n.l*.35);drag=q.x>n.s+n.l-edge?{t:'size',n}:{t:'move',n,off:q.s-n.s};prev(n.p)}
- else{const s=Math.floor(q.s/g)*g,m={p:q.p,s,l:Math.min(S.len,LN()-s)};tr().notes.push(m);drag={t:'move',n:m,off:q.s-s};prev(q.p)}
+ else{const s=Math.floor(q.s/g)*g,m={p:q.p,s,l:Math.min(S.len,LN()-s)};tr().notes.push(m);made=m;drag={t:'move',n:m,off:q.s-s};prev(q.p)}
+ lp={x:e.clientX,y:e.clientY,t:setTimeout(()=>{
+  if(!lp)return;const{x,y}=lp;lp=null;drag=null;
+  if(made)tr().notes.splice(tr().notes.indexOf(made),1);else if(n)sel=new Set([n]);
+  hist.pop();draw();menu(x,y)},450)};
  draw();
 };
 G.onpointermove=e=>{
+ if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>8)lpc();
  if(!drag)return;const q=pos(e),n=drag.n,g=S.grid;
  if(drag.t=='box'){drag.b=q;const x1=Math.min(drag.a.x,q.x),x2=Math.max(drag.a.x,q.x),y1=Math.min(drag.a.y,q.y),y2=Math.max(drag.a.y,q.y);
   sel=new Set(tr().notes.filter(m=>m.s<x2&&m.s+m.l>x1&&(MAX-m.p)<y2&&(MAX-m.p)+1>y1));draw();return}
@@ -278,7 +309,7 @@ G.onpointermove=e=>{
  const ns=cl(Math.round((q.s-drag.off)/g)*g,0,LN()-n.l),np=cl(q.p,MIN,MAX);
  if(ns!=n.s||np!=n.p){if(np!=n.p)prev(np);n.s=ns;n.p=np;draw()}
 };
-G.onpointerup=G.onpointercancel=()=>{if(drag){drag=null;ui();draw();save()}};
+G.onpointerup=G.onpointercancel=()=>{lpc();if(drag){const b=drag.t=='box';drag=null;if(b)S.mode='draw';ui();draw();save()}};
 K.onpointerdown=e=>{const r=K.getBoundingClientRect(),p=MAX-Math.floor((e.clientY-r.top)/RH);if(p>=MIN&&p<=MAX)prev(p)};
 
 const chg=()=>{ui();draw();save()},zoom=()=>{SW=S.zx;RH=S.zy;draw();save()};
@@ -292,13 +323,7 @@ $('un').onclick=()=>{if(hist.length){fut.push(sn());rs(hist.pop());stop();chg()}
 $('rd').onclick=()=>{if(fut.length){hist.push(sn());rs(fut.pop());stop();chg()}};
 $('mu').onclick=()=>{tr().mute=!tr().mute;mix();chg()};
 $('so').onclick=()=>{tr().solo=!tr().solo;mix();chg()};
-$('vo').oninput=e=>{tr().vol=e.target.value/100;mix();save()};
-$('pn').oninput=e=>{tr().pan=e.target.value/100;mix();save()};
-$('pn').ondblclick=e=>{tr().pan=0;e.target.value=0;mix();save()};
-$('nm').oninput=e=>{tr().n=e.target.value;tabs();save()};
-$('co').onclick=()=>{tr().ci=(tr().ci+1)%COL.length;chg()};
 $('ins').onchange=e=>{tr().inst=e.target.value;save()};
-$('dt').onclick=()=>{if(S.tracks.length<2)return;snap();stop();S.tracks.splice(S.cur,1);S.cur=Math.min(S.cur,S.tracks.length-1);sel.clear();chg()};
 $('ln').onchange=e=>{S.len=+e.target.value;save()};
 $('gr').onchange=e=>{S.grid=+e.target.value;save()};
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;if(S.mode!='sel')sel.clear();chg()});
@@ -306,12 +331,19 @@ $('xa').onclick=()=>{S.zx=Math.min(80,Math.round(S.zx*1.3));zoom()};
 $('xb').onclick=()=>{S.zx=Math.max(10,Math.round(S.zx/1.3));zoom()};
 $('ya').onclick=()=>{S.zy=Math.min(44,Math.round(S.zy*1.2));zoom()};
 $('yb').onclick=()=>{S.zy=Math.max(12,Math.round(S.zy/1.2));zoom()};
-$('sd').onclick=()=>{
- if(!sel.size)return;const a=[...sel],s0=Math.min(...a.map(n=>n.s)),e0=Math.max(...a.map(n=>n.s+n.l)),sp=Math.ceil((e0-s0)/SPB())*SPB(),nb=Math.ceil((e0+sp)/SPB());
- if(nb>32)return;snap();stop();S.bars=Math.max(S.bars,nb);
- const c=a.map(n=>({p:n.p,s:n.s+sp,l:n.l}));tr().notes.push(...c);sel=new Set(c);chg();
-};
-$('sx').onclick=()=>{snap();tr().notes=tr().notes.filter(n=>!sel.has(n));sel.clear();chg()};
+function dup(){if(!sel.size)return;const a=[...sel],s0=Math.min(...a.map(n=>n.s)),e0=Math.max(...a.map(n=>n.s+n.l)),sp=Math.ceil((e0-s0)/SPB())*SPB(),nb=Math.ceil((e0+sp)/SPB());
+ if(nb>32)return;snap();stop();S.bars=Math.max(S.bars,nb);const c=a.map(n=>({p:n.p,s:n.s+sp,l:n.l}));tr().notes.push(...c);sel=new Set(c)}
+function del(){snap();tr().notes=tr().notes.filter(n=>!sel.has(n));sel.clear()}
+function qz(){snap();const g=S.grid,a=sel.size?[...sel]:tr().notes;a.forEach(n=>{n.s=cl(Math.round(n.s/g)*g,0,LN()-g);n.l=cl(Math.round(n.l/g)*g||g,g,LN()-n.s)})}
+function menu(x,y){
+ const it=[['Выделить всё',()=>{sel=new Set(tr().notes)}],['Выделить рамкой',()=>{S.mode='sel'}]];
+ if(sel.size)it.push(['Копировать вправо',dup],['Квантовать к сетке',qz],['Удалить выделенное',del],['Снять выделение',()=>sel.clear()]);
+ else it.push(['Квантовать все ноты',qz]);
+ const m=$('cm');m.innerHTML='<div></div>';const b=m.firstChild;
+ it.forEach(([t,f])=>{const k=document.createElement('button');k.textContent=t;k.onclick=()=>{m.hidden=true;f();chg()};b.appendChild(k)});
+ m.hidden=false;b.style.left=Math.max(4,Math.min(x,innerWidth-224))+'px';b.style.top=Math.max(4,Math.min(y,innerHeight-it.length*44-24))+'px';
+}
+$('cm').onclick=e=>{if(e.target==$('cm'))$('cm').hidden=true};
 $('mm').onclick=()=>{$('mn').hidden=false;msg('')};
 $('cl').onclick=()=>{$('mn').hidden=true};
 $('mn').onclick=e=>{if(e.target==$('mn'))$('mn').hidden=true};
@@ -333,7 +365,43 @@ $('lf').onchange=async e=>{
 $('nw').onclick=()=>{snap();stop();S.tracks=[mkT('Дорожка 1','piano',0)];S.cur=0;S.bars=4;sel.clear();chg();$('mn').hidden=true};
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-ui();draw();$('sc').scrollTop=Math.max(0,(MAX-77)*RH);
+const op=new Set(),LB=(t,c)=>`<label class="lb">${t}<input class="${c}" type="range" min="${c=='p'?-100:0}" max="100"></label>`;
+function addT(){if(S.tracks.length>=12)return;snap();stop();S.tracks.push(mkT('Дорожка '+(S.tracks.length+1),'strings',S.tracks.length));S.cur=S.tracks.length-1;sel.clear();chg()}
+function mini(cv,T){const w=cv.clientWidth||300,h=46,c=size(cv,w,h),L=LN();
+ c.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--line');for(let b=0;b<=S.bars;b++)c.fillRect(b*w/S.bars,0,1,h);
+ if(!T.notes.length)return;let a=999,z=0;T.notes.forEach(n=>{a=Math.min(a,n.p);z=Math.max(z,n.p)});const r=Math.max(12,z-a+1);
+ c.fillStyle=COL[T.ci];T.notes.forEach(n=>c.fillRect(n.s/L*w,(z-n.p)/r*(h-4)+1,Math.max(2,n.l/L*w-1),Math.max(2,(h-4)/r)))}
+function renderTracks(){
+ const t=$('tv');t.innerHTML='';
+ S.tracks.forEach((T,i)=>{
+  const c=document.createElement('div');c.className='tc';c.style.setProperty('--c',COL[T.ci]);
+  c.innerHTML=`<div class="th"><button class="dot"></button><input type="text" maxlength="14"><button class="m${T.mute?' on':''}">M</button><button class="s${T.solo?' on':''}">S</button><button class="d">🗑</button></div><canvas></canvas><details${op.has(i)?' open':''}><summary>Инструмент, микс, плагины</summary><div class="tf"><select class="in"></select>${LB('Гр','v')}${LB('Пан','p')}</div><div class="tf fl"></div></details>`;
+  const q=x=>c.querySelector(x);
+  q('input[type=text]').value=T.n;q('.v').value=T.vol*100;q('.p').value=T.pan*100;
+  q('.in').innerHTML=Object.keys(INST).map(k=>`<option value="${k}"${k==T.inst?' selected':''}>${INST[k].n}</option>`).join('');
+  q('.dot').onclick=()=>{T.ci=(T.ci+1)%COL.length;save();renderTracks()};
+  q('input[type=text]').oninput=e=>{T.n=e.target.value;save()};
+  q('.m').onclick=()=>{T.mute=!T.mute;mix();chg()};q('.s').onclick=()=>{T.solo=!T.solo;mix();chg()};
+  q('.d').onclick=()=>{if(S.tracks.length<2)return;snap();stop();S.tracks.splice(i,1);S.cur=Math.min(S.cur,S.tracks.length-1);op.clear();chg()};
+  q('details').ontoggle=e=>{e.target.open?op.add(i):op.delete(i)};
+  q('.in').onchange=e=>{T.inst=e.target.value;save()};
+  q('.v').oninput=e=>{T.vol=e.target.value/100;mix();save()};q('.p').oninput=e=>{T.pan=e.target.value/100;mix();save()};
+  q('canvas').onclick=()=>{S.cur=i;go('roll')};
+  const fl=q('.fl');
+  T.fx.forEach((x,j)=>{const d=document.createElement('div');d.className='fxc';d.innerHTML=`<button>✕</button><span>${FX[x.t].n}</span><input type="range" min="0" max="100">`;
+   const r=d.querySelector('input');r.value=x.v*100;r.oninput=e=>{x.v=e.target.value/100;mix();save()};
+   d.querySelector('button').onclick=()=>{snap();stop();M=null;T.fx.splice(j,1);save();renderTracks()};fl.appendChild(d)});
+  const a=document.createElement('select');a.innerHTML='<option value="">＋ плагин</option>'+Object.keys(FX).map(k=>`<option value="${k}">${FX[k].n}</option>`).join('');
+  a.onchange=()=>{if(!a.value)return;snap();stop();M=null;T.fx.push({t:a.value,v:.4});save();renderTracks()};fl.appendChild(a);
+  t.appendChild(c);mini(q('canvas'),T);
+ });
+ const b=document.createElement('button');b.textContent='＋ Дорожка';b.className='addt';b.onclick=addT;t.appendChild(b);
+}
+function go(v){S.view=v;ui();if(v=='roll'){draw();const a=tr().notes,z=a.length?Math.max(...a.map(n=>n.p)):77;$('sc').scrollTop=Math.max(0,(MAX-z-4)*RH);$('sc').scrollLeft=0}}
+$('bk').onclick=()=>go('tracks');
+$('vt').onchange=e=>{S.hT=!e.target.checked;chg()};$('vp').onchange=e=>{S.hP=!e.target.checked;chg()};
+addEventListener('resize',()=>{if(S.view=='tracks')renderTracks()});
+ui();draw();
 </script>
 </body>
 </html>
