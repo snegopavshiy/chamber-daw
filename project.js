@@ -10,7 +10,7 @@ S.mode='draw';S.view='tracks';S.tracks.forEach(T=>{T.fx=T.fx||[];if(!T.clips){T.
 const $=id=>document.getElementById(id),tr=()=>S.tracks[S.cur],SPB=()=>S.num*4,LN=()=>S.bars*SPB(),cl=(x,a,b)=>Math.max(a,Math.min(b,x));
 const cc=()=>tr().clips.find(c=>c.id==S.cc)||tr().clips[0],CL=()=>cc().l,uid=()=>Math.random().toString(36).slice(2,8);
 const allN=T=>{const r=[];T.clips.forEach(c=>c.notes.forEach(n=>{if(n.s<c.l)r.push({p:n.p,s:n.s+c.s,l:Math.min(n.l,c.l-n.s)})}));return r};
-const proj=()=>{const{bpm,bars,num,len,grid,rev,zx,zy,cur,tracks,loop,metro,hT,hP,tz,ph}=S;return{bpm,bars,num,len,grid,rev,zx,zy,cur,tracks,loop,metro,hT,hP,tz,ph}};
+const proj=()=>{const{bpm,bars,num,len,grid,rev,zx,zy,cur,tracks,loop,metro,hT,hP,tz,ph,kr,ks}=S;return{bpm,bars,num,len,grid,rev,zx,zy,cur,tracks,loop,metro,hT,hP,tz,ph,kr,ks}};
 function save(){try{localStorage.setItem('chamberdaw2',JSON.stringify(proj()))}catch(e){}}
 let hist=[],fut=[],sel=new Set();
 const sn=()=>JSON.stringify({t:S.tracks,b:S.bars,n:S.num,p:S.bpm,c:S.cur});

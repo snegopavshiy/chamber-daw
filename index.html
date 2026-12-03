@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="boot"><div><div class="bt">CHAMBER<span>/</span>DAW</div><div class="bl"><i>SYS // AUDIO ENGINE</i><i>SYS // INSTRUMENT BANK</i><i>SYS // PLUGIN BUS</i><i>PROJECT // RESTORE</i></div><div class="bb"><u></u></div></div></div>
+<div id="boot"><div><div class="bt">CHAMBER<span>/</span>DAW</div><div class="bl"><i>SYS // AUDIO ENGINE</i><i>SYS // INSTRUMENT BANK</i><i>SYS // PLUGIN BUS</i><i>PROJECT // RESTORE</i></div><div class="bb"><u id="bu"></u></div></div></div>
 <div id="app">
  <div class="row">
   <button id="rw">⏮</button><button id="pl">▶</button><button id="lp">⟲</button><button id="me">Мет</button>
@@ -22,7 +22,9 @@
   <span class="sp"></span>
   <button id="un">↶</button><button id="rd">↷</button><button id="mm">⚙</button>
  </div>
+ <div class="row" id="nav"><button data-v="tracks">Таймлайн</button><button data-v="roll">Редактор</button><button data-v="mix">Микшер</button><button data-v="ana" class="soon">Анализ</button><button data-v="ref">Справка</button></div>
  <div id="tv"></div>
+ <div id="mx" hidden></div>
  <div id="ed" hidden>
   <div class="row"><button id="bk">← Таймлайн</button><select id="ins"></select><button id="mu">M</button><button id="so">S</button></div>
   <div class="row" id="tabs"></div>
@@ -30,7 +32,7 @@
    <button data-m="draw">✏️</button><button data-m="erase">🧽</button><button data-m="hand">✋</button>
    <select id="gr"><option value="1">сетка 1/16</option><option value="2">сетка 1/8</option><option value="4">сетка 1/4</option></select>
    <select id="ln"><option value="1">1/16</option><option value="2">1/8</option><option value="4">1/4</option><option value="8">1/2</option><option value="12">3/4</option><option value="16">1</option></select>
-   <button id="xa">↔+</button><button id="xb">↔−</button><button id="ya">↕+</button><button id="yb">↕−</button>
+   <button id="xa">↔+</button><button id="xb">↔−</button><button id="ya">↕+</button><button id="yb">↕−</button><select id="kr"></select><select id="ks"></select>
   </div>
   <div id="sc"><div id="in2"><canvas id="K"></canvas><div id="gw"><canvas id="G"></canvas><div id="ph"></div></div></div></div>
  </div>
@@ -49,6 +51,7 @@
  <div id="ms"></div><button id="cl">Закрыть</button>
 </div></div>
 <div id="ts" hidden><div class="card"></div></div>
+<div id="rf" hidden><div class="card"></div></div>
 <div id="cm" hidden></div>
 <input type="file" id="lf" accept=".json,application/json" hidden>
 <script src="debug.js"></script>
@@ -57,6 +60,7 @@
 <script src="project.js"></script>
 <script src="engine.js"></script>
 <script src="exporters.js"></script>
+<script src="theory.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
