@@ -1,0 +1,22 @@
+/* project.js — модель проекта: состояние S, дорожки/клипы/ноты, автосохранение, история (отмена/повтор). Не знает про звук и экран. Движок читает S: bpm,num,bars,rev,loop,metro,ph,tracks[{inst,vol,pan,mute,solo,fx,clips}]. */
+const COL=['#8fb8ff','#ffb089','#8fe0c0','#e8cf7a','#c4a6ff','#ff9ec0','#7fd6e6','#b8bfcc'];
+const mkT=(n,inst,i,notes)=>({n,inst,mute:false,solo:false,vol:.8,pan:0,ci:i%COL.length,fx:[],clips:notes?[{id:1,s:0,l:64,notes}]:[]});
+let S={hT:false,hP:false,tz:120,ph:0,bpm:90,bars:4,num:4,len:4,grid:1,mode:'draw',cur:0,loop:true,metro:false,rev:.3,zx:30,zy:22,tracks:[
+ mkT('Скрипка','strings',0,[{p:74,s:0,l:4},{p:77,s:4,l:4},{p:81,s:8,l:4},{p:79,s:12,l:2},{p:77,s:14,l:2},{p:76,s:16,l:8},{p:74,s:24,l:8}]),
+ mkT('Виолончель','cello',1,[{p:50,s:0,l:16},{p:45,s:16,l:16}]),
+ mkT('Флейта','flute',2),mkT('Фортепиано','piano',3)]};
+try{const d=JSON.parse(localStorage.getItem('chamberdaw2')||'null');if(d&&Array.isArray(d.tracks)&&d.tracks.length)S=Object.assign(S,d)}catch(e){}
+S.mode='draw';S.view='tracks';S.tracks.forEach(T=>{T.fx=T.fx||[];if(!T.clips){T.clips=[{id:1,s:0,l:S.bars*S.num*4,notes:T.notes||[]}];delete T.notes}});SW=S.zx;RH=S.zy;
+const $=id=>document.getElementById(id),tr=()=>S.tracks[S.cur],SPB=()=>S.num*4,LN=()=>S.bars*SPB(),cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+const cc=()=>tr().clips.find(c=>c.id==S.cc)||tr().clips[0],CL=()=>cc().l,uid=()=>Math.random().toString(36).slice(2,8);
+const allN=T=>{const r=[];T.clips.forEach(c=>c.notes.forEach(n=>{if(n.s<c.l)r.push({p:n.p,s:n.s+c.s,l:Math.min(n.l,c.l-n.s)})}));return r};
+const proj=()=>{const{bpm,bars,num,len,grid,rev,zx,zy,cur,tracks,loop,metro,hT,hP,tz,ph}=S;return{bpm,bars,num,len,grid,rev,zx,zy,cur,tracks,loop,metro,hT,hP,tz,ph}};
+function save(){try{localStorage.setItem('chamberdaw2',JSON.stringify(proj()))}catch(e){}}
+let hist=[],fut=[],sel=new Set();
+const sn=()=>JSON.stringify({t:S.tracks,b:S.bars,n:S.num,p:S.bpm,c:S.cur});
+function rs(s){const d=JSON.parse(s);S.tracks=d.t;S.bars=d.b;S.num=d.n;S.bpm=d.p;S.cur=Math.min(d.c,d.t.length-1);sel.clear()}
+function snap(){hist.push(sn());if(hist.length>60)hist.shift();fut=[]}
+function fit(){S.tracks.forEach(T=>{T.clips=T.clips.filter(c=>c.s<LN());T.clips.forEach(c=>{c.l=Math.min(c.l,LN()-c.s);c.notes=c.notes.filter(n=>n.s<c.l)})});sel.clear()}
+
+
+(self.__mods=self.__mods||[]).push('project');

@@ -1,0 +1,45 @@
+/* engine.js — звуковой движок: граф дорожек и плагинов, планировщик, play/stop. Зависит от project.js, instruments.js, fx.js. С экраном общается только через Hooks (onStart/onStop/onTick), UI их назначает. */
+const Hooks={onStart(){},onStop(){},onTick(){}};
+let ctx,M,playing=false,nl=0,t0=0,timer=0,passes=0;
+const act=T=>!T.mute&&(!S.tracks.some(x=>x.solo)||T.solo);
+function mk(c){
+ const m=c.createGain();m.gain.value=.9;m.connect(c.destination);
+ if(!c._ir){const n=c.sampleRate*2.2|0,b=c.createBuffer(2,n,c.sampleRate);
+  for(let k=0;k<2;k++){const d=b.getChannelData(k);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.5)}c._ir=b}
+ const cv=c.createConvolver();cv.buffer=c._ir;const w=c.createGain();w.gain.value=S.rev;m.connect(cv);cv.connect(w);w.connect(c.destination);
+ const t=S.tracks.map(T=>{const g=c.createGain(),p=c.createStereoPanner(),fx=[];g.gain.value=act(T)?T.vol:0;p.pan.value=T.pan;let l=g;T.fx.forEach(x=>{const b=FX[x.t].build(c,x.v);l.connect(b.i);l=b.o;fx.push(b)});l.connect(p);p.connect(m);return{g,p,fx}});
+ return{m,w,t};
+}
+function mix(){if(!M)return;const n=ctx.currentTime;S.tracks.forEach((T,i)=>{const x=M.t[i];if(x){x.g.gain.setTargetAtTime(act(T)?T.vol:0,n,.02);x.p.pan.setTargetAtTime(T.pan,n,.02);x.fx.forEach((b,j)=>T.fx[j]&&b.set(T.fx[j].v))}});M.w.gain.setTargetAtTime(S.rev,n,.05)}
+function ensure(){
+ if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();
+ if(ctx.state!='running')ctx.resume();
+ if(!M||M.t.length!=S.tracks.length)M=mk(ctx);
+}
+function click(t,acc){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?1500:1000;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.06)}
+function prev(p){ensure();voice(ctx,tr().inst,p,ctx.currentTime+.01,.35,M.t[S.cur].g)}
+function sched(){
+ const d=60/S.bpm/4,ld=LN()*d;
+ while(nl<ctx.currentTime+.35){
+  if(!S.loop&&passes>=1)return;
+  const f=passes?0:S.ph;
+  S.tracks.forEach((T,i)=>{const x=M.t[i];if(x&&act(T))allN(T).forEach(n=>{if(n.s>=f)voice(ctx,T.inst,n.p,nl+n.s*d,n.l*d*.97,x.g)})});
+  if(S.metro)for(let b=0;b<S.bars*S.num;b++)if(b*4>=f)click(nl+b*4*d,b%S.num==0);
+  nl+=ld;passes++}
+}
+function play(){ensure();const d=60/S.bpm/4;t0=nl=ctx.currentTime+.1-S.ph*d;passes=0;playing=true;sched();timer=setInterval(sched,40);Hooks.onStart();raf()}
+function stop(){
+ if(!playing)return;playing=false;clearInterval(timer);
+ if(M){M.m.gain.setTargetAtTime(0,ctx.currentTime,.03);M=null}
+ Hooks.onStop();
+}
+function raf(){
+ if(!playing)return;
+ const d=60/S.bpm/4,el=Math.max(0,ctx.currentTime-t0),ld=LN()*d;
+ if(!S.loop&&el>=ld){stop();return}
+ const st=(el%ld)/d;Hooks.onTick(st);
+ requestAnimationFrame(raf);
+}
+
+
+(self.__mods=self.__mods||[]).push('engine');

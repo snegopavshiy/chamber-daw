@@ -1,7 +1,7 @@
-const C='chamber-daw-v1',A=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const C='chamber-daw-v2',A=['./','./index.html','./style.css','./debug.js','./instruments.js','./fx.js','./project.js','./engine.js','./exporters.js','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(A)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{if(e.request.method!='GET')return;
- e.respondWith(caches.open(C).then(async c=>{const hit=await c.match(e.request,{ignoreSearch:true});
-  const net=fetch(e.request).then(r=>{if(r.ok)c.put(e.request,r.clone());return r}).catch(()=>hit);
-  return hit||net}))});
+ e.respondWith((async()=>{const c=await caches.open(C);
+  try{const r=await Promise.race([fetch(e.request),new Promise((_,j)=>setTimeout(j,3000))]);if(r&&r.ok)c.put(e.request,r.clone());return r}
+  catch(_){return(await c.match(e.request,{ignoreSearch:true}))||Response.error()}})())});
