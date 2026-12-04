@@ -1,4 +1,5 @@
 /* project.js — модель проекта: состояние S, дорожки/клипы/ноты, автосохранение, история (отмена/повтор). Не знает про звук и экран. Движок читает S: bpm,num,bars,rev,loop,metro,ph,tracks[{inst,vol,pan,mute,solo,fx,clips}]. */
+/* ИДЕЯ: надёжность прежде всего — автосохранение, отмена/повтор. TODO: поле version и миграции формата проекта. */
 const COL=['#8fb8ff','#ffb089','#8fe0c0','#e8cf7a','#c4a6ff','#ff9ec0','#7fd6e6','#b8bfcc'];
 const mkT=(n,inst,i,notes)=>({n,inst,mute:false,solo:false,vol:.8,pan:0,ci:i%COL.length,fx:[],clips:notes?[{id:1,s:0,l:64,notes}]:[]});
 let S={hT:false,hP:false,tz:120,ph:0,bpm:90,bars:4,num:4,len:4,grid:1,mode:'draw',cur:0,loop:true,metro:false,rev:.3,zx:30,zy:22,tracks:[

@@ -1,4 +1,5 @@
 /* engine.js — звуковой движок: граф дорожек и плагинов, планировщик, play/stop. Зависит от project.js, instruments.js, fx.js. С экраном общается только через Hooks (onStart/onStop/onTick), UI их назначает. */
+/* ПЛАН: сенды и анализатор (AnalyserNode на мастере) — позже; точка вставки — mk(). Цель: стабильность и плавность звука. */
 const Hooks={onStart(){},onStop(){},onTick(){}};
 let ctx,M,playing=false,nl=0,t0=0,timer=0,passes=0;
 const act=T=>!T.mute&&(!S.tracks.some(x=>x.solo)||T.solo);

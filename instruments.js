@@ -1,4 +1,5 @@
 /* instruments.js — реестр инструментов. Инструмент = {n:'Название',...} (синтез) или {n,play(ctx,pitch,time,dur,dest)} (сэмплер/любой свой звук). Новый инструмент: registerInstrument(id,def). Список в интерфейсе строится из INST автоматически. */
+/* ПЛАН: сейчас — синтез. VSCO 2 (SFZ/WAV) и Sonatina Symphonic Orchestra пока не трогаем; сэмплеры подключать через play() + Boot.task(). */
 const INST={
  strings:{n:'Скрипки',w:['sawtooth','sawtooth'],det:6,att:.22,rel:.5,lp:2400,vib:1,pr:48},
  cello:{n:'Виолончель',w:['sawtooth','square'],det:4,att:.15,rel:.4,lp:900,vib:1,pr:42},

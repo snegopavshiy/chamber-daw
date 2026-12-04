@@ -1,4 +1,5 @@
 /* app.js — интерфейс: таймлайн, редактор нот, меню, настройки. Связывает project.js, engine.js и exporters.js. */
+/* ИДЕЯ: Chamber/DAW — мобильная DAW с хорошими звуками; интерфейс мягкий и практичный, «фишки» через настройки. Анализатор — позже (заглушка в #nav). TODO: SW=S.zx после объявления let SW. */
 const MAX=84,MIN=36,N=MAX-MIN+1,KW=46;let SW=30,RH=22;
 /* ---------- drawing ---------- */
 const G=$('G'),K=$('K'),dpr=Math.min(window.devicePixelRatio||1,2);

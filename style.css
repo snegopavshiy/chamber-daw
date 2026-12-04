@@ -1,3 +1,4 @@
+/* ИДЕЯ ДИЗАЙНА: мягко, легко, практично, вневременно. Палитра: горы со снежными пиками на звёздном ночном небе, бирюзовая река. Три фона: тёмно-бирюзовый / светлый металлически-серый / OLED-чёрный. Лёгкие градиенты, полупрозрачные меню с мягким блюром. Цель: стабильность, плавность, надёжность. Фишки — через настройки. TODO: свести слои тем в токены :root + data-theme. */
 
 :root{--bg:#dfe2e7;--pan:#eceef2;--line:#c5cad3;--tx:#1a1d22;--mut:#6b7280;--acc:#3a5ea8;--rowa:#e9ebef;--rowb:#dde0e6;--key:#fff;--keyb:#2a2d34;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
