@@ -2,21 +2,21 @@
 
 :root {
   /* Основная графитовая палитра */
-  --bg: #0f1115;          /* Глубокий холодный графит */
-  --pan: rgba(26, 29, 36, 0.75); /* Панели (стекло) */
-  --pan-solid: #1a1d24;   /* Плотный фон для меню */
-  --line: #2a2e38;        /* Тонкие линии сетки */
-  --tx: #d1d5db;          /* Светло-серый текст */
-  --mut: #6b7280;         /* Приглушенный текст */
+  --bg: #0f1115;          
+  --pan: rgba(26, 29, 36, 0.75); 
+  --pan-solid: #1a1d24;   
+  --line: #353b47;        /* Сетка стала светлее и заметнее */
+  --tx: #d1d5db;          
+  --mut: #6b7280;         
   
   /* Темно-бирюзовый акцент (Steel Teal) */
   --acc: #2a7b7b;         
   --acc-glow: rgba(42, 123, 123, 0.4);
-  --acc-text: #4db8b8;    /* Более светлый для текста/иконок */
+  --acc-text: #4db8b8;    
   
-  --rowa: #15171c;        /* Фон дорожек */
+  --rowa: #15171c;        
   --rowb: #101216;        
-  --key: #20242d;         /* Клавиши пиано */
+  --key: #20242d;         
   --keyb: #14171d;
   
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -47,11 +47,11 @@ body {
 }
 .row > * { flex: none; }
 
-/* ЭЛЕМЕНТЫ УПРАВЛЕНИЯ (Убрана уродливая обводка) */
+/* ЭЛЕМЕНТЫ УПРАВЛЕНИЯ */
 button, select, input[type=number], input[type=text] {
   font: inherit; color: var(--tx); 
-  background: rgba(255, 255, 255, 0.04); /* Легкая заливка вместо рамки */
-  border: 1px solid transparent; /* Прозрачная рамка для фиксации размера */
+  background: rgba(255, 255, 255, 0.04); 
+  border: 1px solid transparent; 
   border-radius: 8px; 
   height: 38px; min-width: 38px; padding: 0 12px; box-sizing: border-box;
   transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.1s;
@@ -112,20 +112,20 @@ input[type=range] { width: 84px; height: 38px; margin: 0; accent-color: var(--ac
 .ln { position: relative; height: 64px; border-bottom: 1px solid var(--line); background-color: var(--rowb); }
 .ln.mt { opacity: 0.4; }
 
-/* КЛИПЫ (Исправлена форма и градиент) */
+/* КЛИПЫ (Матовое стекло, без обводки, без зазоров) */
 .cp {
-  position: absolute; top: 6px; bottom: 6px;
-  border-radius: 6px; /* Плавные углы вместо срезанных */
-  clip-path: none; /* Убран уродливый срез */
-  border: 1px solid color-mix(in srgb, var(--c) 40%, var(--line));
-  /* Спокойный градиент от цвета дорожки к темному фону */
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 25%, var(--pan-solid)) 0%, color-mix(in srgb, var(--c) 10%, var(--pan-solid)) 100%);
+  position: absolute; 
+  top: 2px; bottom: 2px; /* Плотная посадка */
+  border-radius: 3px; /* Минимальное скругление */
+  border: none; /* Убрана обводка */
+  /* Мягкий матовый градиент */
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 30%, var(--pan-solid)) 0%, color-mix(in srgb, var(--c) 15%, var(--pan-solid)) 100%);
   overflow: hidden; touch-action: none;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  /* Тень создает эффект объема стеклянного бруска */
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 1px 3px rgba(0,0,0,0.4);
 }
-/* Убрали грязные блики справа */
 .cp:after { display: none; }
-.cp i { position: absolute; left: 8px; top: 4px; font: 500 11px var(--mono); color: var(--tx); pointer-events: none; }
+.cp i { position: absolute; left: 8px; top: 4px; font: 500 11px var(--mono); color: var(--tx); pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
 .cp canvas { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0.6; }
 
 /* Микшер */
@@ -149,10 +149,7 @@ input[type=range] { width: 84px; height: 38px; margin: 0; accent-color: var(--ac
   animation: up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .card label { display: flex; justify-content: space-between; align-items: center; color: var(--tx); }
-
-/* Убраны декоративные уголки для чистоты */
 .card::before, .card::after { display: none; }
-.card { border-radius: 20px 20px 0 0; clip-path: none; }
 .card > b { font: 600 12px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--acc-text); margin-bottom: 8px; }
 .card > b::after { content: ""; }
 
@@ -204,10 +201,11 @@ input[type=range] { width: 84px; height: 38px; margin: 0; accent-color: var(--ac
 #boot.off { opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0s 0.5s; }
 
 body.hT #tabs, body.hP #tl { display: none; }
-@media (orientation: landscape) and (max-height: 520px) {
+
+/* Оставили только настройку высоты для очень маленьких экранов, без скрытия вкладок */
+@media (orientation: landscape) and (max-height: 400px) {
   .row { padding: 4px 8px; gap: 4px; }
   button, select, input { height: 32px; }
-  #tabs { display: none; }
   .card { max-height: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
