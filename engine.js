@@ -11,7 +11,8 @@ function mk(c){
  const t=S.tracks.map(T=>{const g=c.createGain(),p=c.createStereoPanner(),fx=[];g.gain.value=act(T)?T.vol:0;p.pan.value=T.pan;let l=g;T.fx.forEach(x=>{const b=FX[x.t].build(c,x.v);l.connect(b.i);l=b.o;fx.push(b)});l.connect(p);p.connect(m);return{g,p,fx}});
  return{m,w,t};
 }
-function mix(){if(!M)return;const n=ctx.currentTime;S.tracks.forEach((T,i)=>{const x=M.t[i];if(x){x.g.gain.setTargetAtTime(act(T)?T.vol:0,n,.02);x.p.pan.setTargetAtTime(T.pan,n,.02);x.fx.forEach((b,j)=>T.fx[j]&&b.set(T.fx[j].v))}});M.w.gain.setTargetAtTime(S.rev,n,.05)}
+function ramp(p,v,k){const n=ctx.currentTime;p.cancelScheduledValues(n);p.setValueAtTime(p.value,n);p.setTargetAtTime(v,n,k)}
+function mix(){if(!M)return;S.tracks.forEach((T,i)=>{const x=M.t[i];if(x){ramp(x.g.gain,act(T)?T.vol:0,.02);ramp(x.p.pan,T.pan,.02);x.fx.forEach((b,j)=>T.fx[j]&&b.set(T.fx[j].v))}});ramp(M.w.gain,S.rev,.05)}
 function ensure(){
  if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();
  if(ctx.state!='running')ctx.resume();

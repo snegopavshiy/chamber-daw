@@ -7,7 +7,7 @@ function size(c,w,h){const e=Math.min(dpr,Math.sqrt(1.4e7/(w*h)));c.width=Math.f
 function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)}
 const BLK=[1,3,6,8,10];let drag=null;
 function draw(){
- if(!cc())return;const K0=cc().s;
+ if(S.view!='roll'||!cc())return;const K0=cc().s;
  const cs=getComputedStyle(document.documentElement),v=n=>cs.getPropertyValue(n).trim();
  const W=Math.max(CL()*SW,($('sc').clientWidth||0)-KW),H=N*RH,c=size(G,W,H),k=size(K,KW,H);
  for(let r=0;r<N;r++){const p=MAX-r,b=BLK.includes(p%12);
@@ -160,7 +160,7 @@ function renderTL(){
   g.append(h,l)});
  const ad=E('hd add','＋ Дорожка');ad.onclick=addT;g.append(ad,E('gl'));for(let k=0,n=Math.max(0,Math.ceil((t.clientHeight-30-(S.tracks.length+1)*LH)/LH));k<n;k++)g.append(E('gh'),E('gl'));
  g.querySelectorAll('.gl').forEach(x=>x.style.cssText+=`;width:${W}px;background-image:linear-gradient(90deg,var(--line) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:${S.tz}px 100%,${S.tz/S.num}px 100%`);
- const p=E('');p.id='tph';g.appendChild(p);
+ const p=E('');p.id='tph';p.style.zIndex=2;g.appendChild(p);
  t.innerHTML='';t.appendChild(g);t.scrollLeft=sl;t.scrollTop=st;placePH();
 }
 let tg=null;
@@ -215,18 +215,26 @@ function sheet(i){
  q('.x').onclick=()=>{h.hidden=true;ui()};
 }
 $('ts').onclick=e=>{if(e.target==$('ts')){$('ts').hidden=true;ui()}};
-function go(v){S.view=v;ui();if(v=='roll'){draw();const a=cc().notes,z=a.length?Math.max(...a.map(n=>n.p)):77;$('sc').scrollTop=Math.max(0,(MAX-z-4)*RH);$('sc').scrollLeft=0}viewNav()}
+function go(v){S.view=v;pv=1;ui();if(v=='roll'){draw();const a=cc().notes,z=a.length?Math.max(...a.map(n=>n.p)):77;$('sc').scrollTop=Math.max(0,(MAX-z-4)*RH);$('sc').scrollLeft=0}viewNav()}
 $('bk').onclick=()=>go('tracks');
 $('vt').onchange=e=>{S.hT=!e.target.checked;chg();toast('Вкладки дорожек '+(S.hT?'скрыты':'показаны')+' (в редакторе)')};$('vp').onchange=e=>{S.hP=!e.target.checked;chg();toast('Панель инструментов '+(S.hP?'скрыта':'показана')+' (в редакторе)')};
 addEventListener('resize',()=>{if(S.view=='tracks')renderTL()});
-ui();draw();
-Hooks.onStart=()=>{$('pl').textContent='■'};
+/* пока пользователь сам листает/тянет, автослежение за плейхедом молчит 2.5 с — иначе оно выдёргивает прокрутку и мешает работать с клипами */
+let uAt=0,pv=1,lst=0;
+const uAct=()=>Date.now()-uAt<2500,touch=()=>{uAt=Date.now()};
+[$('tv'),$('sc')].forEach(el=>{['pointerdown','wheel','touchstart','touchmove'].forEach(t=>el.addEventListener(t,touch,{passive:true,capture:true}));el.addEventListener('pointermove',e=>{if(e.buttons)touch()},{passive:true,capture:true})});
+Hooks.onStart=()=>{$('pl').textContent='■';pv=1;lst=0};
 Hooks.onStop=()=>{$('pl').textContent='▶';$('ph').style.display='none';placePH()};
-Hooks.onTick=st=>{const p=$('tph'),tv=$('tv'),x=HW+st*SPx();
+Hooks.onTick=st=>{
+ const wrap=st<lst-1;lst=st;
+ const p=$('tph'),tv=$('tv'),x=HW+st*SPx();
  if(p)p.style.left=x+'px';
- if(S.view=='tracks'){if(x>tv.scrollLeft+tv.clientWidth-40||x<tv.scrollLeft+HW)tv.scrollLeft=Math.max(0,x-HW-20)}
- else if(cc()){const rx=(st-cc().s)*SW,sc=$('sc'),h=$('ph');h.style.display=rx>=0&&rx<=CL()*SW?'block':'none';h.style.left=rx+'px';
-  if(rx+KW>sc.scrollLeft+sc.clientWidth-20||rx+KW<sc.scrollLeft)sc.scrollLeft=Math.max(0,rx-20)}};
+ if(S.view=='tracks'){
+  const l=tv.scrollLeft,vis=x>=l+HW&&x<=l+tv.clientWidth-40;
+  if(!uAct()&&(wrap||pv&&!vis)){tv.scrollLeft=Math.max(0,x-HW-20);pv=1}else pv=vis}
+ else if(cc()){const rx=(st-cc().s)*SW,sc=$('sc'),h=$('ph'),on=rx>=0&&rx<=CL()*SW;h.style.display=on?'block':'none';h.style.left=rx+'px';
+  if(on){const vx=KW+rx-sc.scrollLeft,vis=vx>=KW&&vx<=sc.clientWidth-20;
+   if(!uAct()&&(wrap||pv&&!vis)){sc.scrollLeft=Math.max(0,rx-20);pv=1}else pv=vis}}};
 /* полный экран: «принудительный» режим = возврат при первом же касании после выхода */
 let fsMsg=0,FA=false;
 const fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -262,14 +270,14 @@ let pz=null,pr=0;
 pinch($('sc'),{
  start:d=>{if(lp){clearTimeout(lp.t);lp=null}if(drag&&drag.t!='box'&&hist.length)rs(hist.pop());drag=null;
   const r=G.getBoundingClientRect(),s=$('sc').getBoundingClientRect();pz={sw:SW,rh:RH,dx:d.dx,dy:d.dy,ax:(d.mx-r.left)/SW,ay:(d.my-r.top)/RH,ox:d.mx-s.left,oy:d.my-s.top};draw()},
- move:d=>{if(!pz)return;const sw=cl(Math.round(pz.sw*d.dx/pz.dx),8,100),rh=cl(Math.round(pz.rh*d.dy/pz.dy),12,48);if(sw==SW&&rh==RH)return;SW=S.zx=sw;RH=S.zy=rh;
-  cancelAnimationFrame(pr);pr=requestAnimationFrame(()=>{draw();const sc=$('sc');sc.scrollLeft=KW+pz.ax*SW-pz.ox;sc.scrollTop=pz.ay*RH-pz.oy})},
+ move:d=>{if(!pz)return;const p=pz,sw=cl(Math.round(pz.sw*d.dx/pz.dx),8,100),rh=cl(Math.round(pz.rh*d.dy/pz.dy),12,48);if(sw==SW&&rh==RH)return;SW=S.zx=sw;RH=S.zy=rh;
+  cancelAnimationFrame(pr);pr=requestAnimationFrame(()=>{draw();const sc=$('sc');sc.scrollLeft=KW+p.ax*SW-p.ox;sc.scrollTop=p.ay*RH-p.oy})},
  end:()=>{pz=null;save()}});
 let pt=null;
 pinch($('tv'),{
  start:d=>{if(tg){clearTimeout(tg.t);if(tg.mv&&hist.length)rs(hist.pop());tg=null}const t=$('tv'),r=t.getBoundingClientRect();pt={tz:S.tz,dx:d.dx,ax:(t.scrollLeft+d.mx-r.left-HW)/S.tz,ox:d.mx-r.left}},
- move:d=>{if(!pt)return;const tz=cl(Math.round(pt.tz*d.dx/pt.dx),48,320);if(tz==S.tz)return;S.tz=tz;
-  cancelAnimationFrame(pr);pr=requestAnimationFrame(()=>{renderTL();$('tv').scrollLeft=HW+pt.ax*S.tz-pt.ox})},
+ move:d=>{if(!pt)return;const p=pt,tz=cl(Math.round(pt.tz*d.dx/pt.dx),48,320);if(tz==S.tz)return;S.tz=tz;
+  cancelAnimationFrame(pr);pr=requestAnimationFrame(()=>{renderTL();$('tv').scrollLeft=HW+p.ax*S.tz-p.ox})},
  end:()=>{pt=null;chg()}});
 
 /* ---------- тональность, навигация, микшер, справка ---------- */
@@ -343,6 +351,8 @@ const Boot={n:0,d:0,t0:Date.now(),off:0,
  fin(){const u=$('bu');if(u)u.style.width=this.d/Math.max(1,this.n)*100+'%';if(this.d>=this.n)setTimeout(()=>this.hide(),Math.max(0,1200-(Date.now()-this.t0)))},
  hide(){if(this.off)return;this.off=1;const b=$('boot');if(!b)return;b.classList.add('off');setTimeout(()=>b.remove(),800)}};
 /* rAF не приходит, пока страница не отрисована (запуск в горизонтали, PWA) — страхуем таймером */
+$('boot').style.willChange='opacity';
 Boot.task(new Promise(r=>{requestAnimationFrame(r);setTimeout(r,400)}));
+Boot.task(new Promise(r=>{document.readyState=='complete'?r():addEventListener('load',r,{once:true});setTimeout(r,2500)})); /* ждём полной загрузки страницы */
 setTimeout(()=>Boot.hide(),6000); /* жёсткий предел; при загрузке больших сэмплов увеличить */
 ['resize','orientationchange','pageshow','visibilitychange'].forEach(e=>addEventListener(e,()=>{if(Date.now()-Boot.t0>1500)Boot.hide()}));
