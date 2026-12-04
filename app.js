@@ -3,8 +3,9 @@
 const MAX=84,MIN=36,N=MAX-MIN+1,KW=46;let SW=30,RH=22;
 
 /* === ДОБАВЛЕНО ДЛЯ ТЕМЫ "ТИТАН" === */
-// Переопределяем палитру цветов дорожек на оттенки серого/металла, чтобы не зависеть от project.js
-const TITANIUM_COLORS = ['#c4c9d1', '#9ba3af', '#6e7681', '#484f58', '#30363d', '#21262d', '#8b949e', '#57606a'];
+// Холодная графитовая палитра (Slate/Steel). 
+// Дорожки будут различаться по яркости, но оставаться в единой гамме.
+const TITANIUM_COLORS = ['#94a3b8', '#64748b', '#475569', '#334155', '#1e293b', '#0f172a', '#cbd5e1', '#475569'];
 if (typeof COL !== 'undefined') {
   for (let i = 0; i < Math.min(COL.length, TITANIUM_COLORS.length); i++) {
     COL[i] = TITANIUM_COLORS[i];
@@ -13,6 +14,7 @@ if (typeof COL !== 'undefined') {
   window.COL = TITANIUM_COLORS;
 }
 /* =================================== */
+
 
 /* ---------- drawing ---------- */
 const G=$('G'),K=$('K'),dpr=Math.min(window.devicePixelRatio||1,2);
