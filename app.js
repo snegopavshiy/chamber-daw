@@ -215,9 +215,9 @@ function sheet(i){
  q('.x').onclick=()=>{h.hidden=true;ui()};
 }
 $('ts').onclick=e=>{if(e.target==$('ts')){$('ts').hidden=true;ui()}};
-function go(v){S.view=v;ui();if(v=='roll'){draw();const a=cc().notes,z=a.length?Math.max(...a.map(n=>n.p)):77;$('sc').scrollTop=Math.max(0,(MAX-z-4)*RH);$('sc').scrollLeft=0}}
+function go(v){S.view=v;ui();if(v=='roll'){draw();const a=cc().notes,z=a.length?Math.max(...a.map(n=>n.p)):77;$('sc').scrollTop=Math.max(0,(MAX-z-4)*RH);$('sc').scrollLeft=0}viewNav()}
 $('bk').onclick=()=>go('tracks');
-$('vt').onchange=e=>{S.hT=!e.target.checked;chg()};$('vp').onchange=e=>{S.hP=!e.target.checked;chg()};
+$('vt').onchange=e=>{S.hT=!e.target.checked;chg();toast('Вкладки дорожек '+(S.hT?'скрыты':'показаны')+' (в редакторе)')};$('vp').onchange=e=>{S.hP=!e.target.checked;chg();toast('Панель инструментов '+(S.hP?'скрыта':'показана')+' (в редакторе)')};
 addEventListener('resize',()=>{if(S.view=='tracks')renderTL()});
 ui();draw();
 Hooks.onStart=()=>{$('pl').textContent='■'};
@@ -227,13 +227,20 @@ Hooks.onTick=st=>{const p=$('tph'),tv=$('tv'),x=HW+st*SPx();
  if(S.view=='tracks'){if(x>tv.scrollLeft+tv.clientWidth-40||x<tv.scrollLeft+HW)tv.scrollLeft=Math.max(0,x-HW-20)}
  else if(cc()){const rx=(st-cc().s)*SW,sc=$('sc'),h=$('ph');h.style.display=rx>=0&&rx<=CL()*SW?'block':'none';h.style.left=rx+'px';
   if(rx+KW>sc.scrollLeft+sc.clientWidth-20||rx+KW<sc.scrollLeft)sc.scrollLeft=Math.max(0,rx-20)}};
-/* полный экран */
+/* полный экран: «принудительный» режим = возврат при первом же касании после выхода */
+let fsMsg=0,FA=false;
 const fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
-const goFS=()=>{const e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;if(!f){msg('iPhone: «Поделиться → На экран Домой» откроет приложение без панелей');return}try{const r=f.call(e);if(r&&r.catch)r.catch(()=>msg('Полный экран недоступен'))}catch(x){msg('Полный экран недоступен')}};
-$('fs').onclick=()=>{fsOn()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):goFS()};
-let FA=false,fsTry=0;try{FA=localStorage.getItem('chamberdaw-fs')=='1'}catch(e){}
-$('fa').checked=FA;$('fa').onchange=e=>{FA=e.target.checked;try{localStorage.setItem('chamberdaw-fs',FA?'1':'0')}catch(x){}};
-addEventListener('pointerdown',()=>{if(FA&&!fsOn()&&!fsTry++)goFS()},{passive:true});
+const exitFS=()=>{try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}};
+const goFS=()=>{const e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;
+ if(!f){if(!fsMsg++)toast('iPhone: «Поделиться → На экран Домой» откроет приложение без панелей');return}
+ try{const r=f.call(e,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}catch(x){}};
+const setFA=v=>{FA=v;$('fa').checked=v;try{localStorage.setItem('chamberdaw-fs',v?'1':'0')}catch(x){}};
+try{FA=localStorage.getItem('chamberdaw-fs')=='1'}catch(e){}
+$('fa').checked=FA;
+$('fs').onclick=()=>{if(fsOn()){setFA(false);exitFS()}else goFS()};
+$('fa').onchange=e=>{setFA(e.target.checked);FA?goFS():fsOn()&&exitFS()};
+/* pointerdown не даёт права на fullscreen для касаний — нужны pointerup/touchend/click; пробуем при каждом жесте */
+['pointerup','touchend','click','keydown'].forEach(t=>addEventListener(t,()=>{if(FA&&!fsOn())goFS()},{passive:true,capture:true}));
 /* отладка */
 $('dg').onclick=()=>{$('mn').hidden=true;Debug.open()};
 $('tt').onclick=()=>{console.error('тестовая ошибка из настроек');$('mn').hidden=true;Debug.open()};
@@ -298,6 +305,44 @@ function openRef(){
 }
 $('rf').onclick=e=>{if(e.target==$('rf'))$('rf').hidden=true};
 ui();
+/* ---------- навигация: «назад» (History API) ---------- */
+/* История = [база, «дом», слой1, слой2…]. Окно/панель/вид — слой; жест «назад» закрывает верхний. На «доме» жест гасится. */
+const Nav=(()=>{
+ const st=[];let have=1,busy=0,tgt=1,warn=0;
+ try{history.replaceState({chb:0},'');history.pushState({chb:1},'')}catch(e){}
+ const want=()=>st.length+1;
+ function settle(){
+  if(busy)return;
+  try{
+   while(have<want())history.pushState({chb:++have},'');
+   if(have>want()){tgt=want();busy=1;history.go(tgt-have);setTimeout(()=>{if(busy){busy=0;have=tgt;settle()}},1000)}
+  }catch(e){busy=0}
+ }
+ addEventListener('popstate',()=>{
+  if(busy){busy=0;have=tgt;settle();return}
+  have=Math.max(0,have-1);
+  const l=st.pop();
+  if(l){try{l.f()}catch(e){console.error(e)}}
+  else if(!warn++)toast('Выход — жестом «Домой»');
+  settle();
+ });
+ return{
+  open(id,f){const l=st.find(x=>x.id==id);if(l)l.f=f;else{st.push({id,f});settle()}},
+  shut(id){const i=st.findIndex(x=>x.id==id);if(i>=0){st.splice(i,1);settle()}}
+ };
+})();
+function viewNav(){S.view!='tracks'?Nav.open('view',()=>go('tracks')):Nav.shut('view')}
+/* модалки: слой появляется/исчезает сам по атрибуту hidden — правки каждой кнопки закрытия не нужны */
+new MutationObserver(ms=>ms.forEach(m=>{const el=m.target;if(!['mn','ts','rf','cm'].includes(el.id))return;
+ if(el.hidden)Nav.shut(el.id);else Nav.open(el.id,()=>{el.hidden=true;if(el.id=='ts')ui()})}))
+ .observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
+Debug.hook=on=>on?Nav.open('dbg',()=>Debug.hide()):Nav.shut('dbg');
 /* заставка: реальная очередь задач. Boot.task(promise) — для загрузки сэмплов */
-const Boot={n:0,d:0,t0:Date.now(),task(p){this.n++;Promise.resolve(p).catch(e=>console.error('boot',e)).then(()=>{this.d++;this.fin()})},fin(){const u=$('bu');if(u)u.style.width=this.d/Math.max(1,this.n)*100+'%';if(this.d>=this.n)setTimeout(()=>{const b=$('boot');if(b)b.classList.add('off')},Math.max(0,1200-(Date.now()-this.t0)))}};
-Boot.task(new Promise(r=>requestAnimationFrame(()=>r())));
+const Boot={n:0,d:0,t0:Date.now(),off:0,
+ task(p){this.n++;Promise.resolve(p).catch(e=>console.error('boot',e)).then(()=>{this.d++;this.fin()})},
+ fin(){const u=$('bu');if(u)u.style.width=this.d/Math.max(1,this.n)*100+'%';if(this.d>=this.n)setTimeout(()=>this.hide(),Math.max(0,1200-(Date.now()-this.t0)))},
+ hide(){if(this.off)return;this.off=1;const b=$('boot');if(!b)return;b.classList.add('off');setTimeout(()=>b.remove(),800)}};
+/* rAF не приходит, пока страница не отрисована (запуск в горизонтали, PWA) — страхуем таймером */
+Boot.task(new Promise(r=>{requestAnimationFrame(r);setTimeout(r,400)}));
+setTimeout(()=>Boot.hide(),6000); /* жёсткий предел; при загрузке больших сэмплов увеличить */
+['resize','orientationchange','pageshow','visibilitychange'].forEach(e=>addEventListener(e,()=>{if(Date.now()-Boot.t0>1500)Boot.hide()}));

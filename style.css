@@ -128,3 +128,6 @@ button:active{transform:scale(.95)}
 .pe{position:absolute;top:0;bottom:0;right:0;background:rgba(0,0,0,.28);pointer-events:none}
 .gh{position:sticky;left:0;z-index:3;height:64px;background:var(--pan);border-bottom:1px solid var(--line);border-right:1px solid var(--line);opacity:.6}
 .gl{height:64px;border-bottom:1px solid var(--line);opacity:.5}
+/* переключатели в настройках: крупная зона нажатия */
+.card input[type=checkbox]{width:26px;height:26px;margin:0;flex:none;accent-color:var(--acc)}
+.card label:has(input[type=checkbox]){min-height:44px;cursor:pointer}
