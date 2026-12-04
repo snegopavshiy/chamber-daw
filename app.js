@@ -45,7 +45,7 @@ function ui(){
  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==S.mode));
  $('ln').value=S.len;$('gr').value=S.grid;$('kr').value=S.kr|0;$('ks').value=S.ks||'none';$('lp').classList.toggle('on',S.loop);$('me').classList.toggle('on',S.metro);
  document.body.classList.toggle('hT',!!S.hT);document.body.classList.toggle('hP',!!S.hP);$('vt').checked=!S.hT;$('vp').checked=!S.hP;
- if(S.view=='roll'&&!cc())S.view='tracks';$('tv').hidden=S.view!='tracks';$('ed').hidden=S.view!='roll';$('mx').hidden=S.view!='mix';document.querySelectorAll('#nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v==S.view));
+ if(S.view=='roll'&&!cc())S.view='tracks';document.body.classList.toggle('vr',S.view=='roll');$('tv').hidden=S.view!='tracks';$('ed').hidden=S.view!='roll';$('mx').hidden=S.view!='mix';document.querySelectorAll('#nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v==S.view));
  G.style.touchAction=S.mode=='hand'?'pan-x pan-y':'none';
  tabs();if(S.view=='tracks')renderTL();if(S.view=='mix')renderMX();
 }
@@ -53,7 +53,12 @@ function ui(){
 /* ---------- editing ---------- */
 function pos(e){const r=G.getBoundingClientRect(),x=(e.clientX-r.left)/SW,y=(e.clientY-r.top)/RH;return{x,y,s:Math.floor(x),p:MAX-Math.floor(y)}}
 const hit=q=>cc().notes.find(n=>n.p==q.p&&q.s>=n.s&&q.s<n.s+n.l);
-let lp=null;const lpc=()=>{if(lp){clearTimeout(lp.t);lp=null}};
+/* долгое нажатие: один помощник для редактора и таймлайна. Android шлёт contextmenu (~500 мс) и отменяет pointer-события — перехватываем его и срабатываем сразу */
+let LP=null,cmT=0;
+const lpStop=()=>{if(LP){clearTimeout(LP.t);LP=null}};
+const lpGo=()=>{if(!LP)return;const h=LP;clearTimeout(h.t);LP=null;h.fn(h.x,h.y)};
+const lpArm=(x,y,fn)=>{lpStop();LP={x,y,fn,t:setTimeout(lpGo,450)}};
+addEventListener('contextmenu',e=>{e.preventDefault();lpGo()},true);
 G.onpointerdown=e=>{
  if(S.mode=='hand'||!cc())return;
  G.setPointerCapture(e.pointerId);const q=pos(e);
@@ -64,14 +69,13 @@ G.onpointerdown=e=>{
  if(S.mode=='erase'){drag={t:'erase'};if(n){cc().notes.splice(cc().notes.indexOf(n),1);draw()}return}
  if(n){const edge=Math.min(.5,n.l*.35);drag=q.x>n.s+n.l-edge?{t:'size',n}:{t:'move',n,off:q.s-n.s};prev(n.p)}
  else{const s=Math.floor(q.s/g)*g,m={p:q.p,s,l:Math.min(S.len,CL()-s)};cc().notes.push(m);made=m;drag={t:'move',n:m,off:q.s-s};prev(q.p)}
- lp={x:e.clientX,y:e.clientY,t:setTimeout(()=>{
-  if(!lp)return;const{x,y}=lp;lp=null;drag=null;
+ lpArm(e.clientX,e.clientY,(x,y)=>{drag=null;
   if(made)cc().notes.splice(cc().notes.indexOf(made),1);else if(n)sel=new Set([n]);
-  hist.pop();draw();menu(x,y)},650)};
+  hist.pop();draw();menu(x,y)});
  draw();
 };
 G.onpointermove=e=>{
- if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>8)lpc();
+ if(LP&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>8)lpStop();
  if(!drag)return;const q=pos(e),n=drag.n,g=S.grid;
  if(drag.t=='box'){drag.b=q;const x1=Math.min(drag.a.x,q.x),x2=Math.max(drag.a.x,q.x),y1=Math.min(drag.a.y,q.y),y2=Math.max(drag.a.y,q.y);
   sel=new Set(cc().notes.filter(m=>m.s<x2&&m.s+m.l>x1&&(MAX-m.p)<y2&&(MAX-m.p)+1>y1));draw();return}
@@ -80,7 +84,7 @@ G.onpointermove=e=>{
  const ns=cl(Math.round((q.s-drag.off)/g)*g,0,CL()-n.l),np=cl(q.p,MIN,MAX);
  if(ns!=n.s||np!=n.p){if(np!=n.p)prev(np);n.s=ns;n.p=np;draw()}
 };
-G.onpointerup=G.onpointercancel=()=>{lpc();if(drag){const b=drag.t=='box';drag=null;if(b)S.mode='draw';ui();draw();save()}};
+G.onpointerup=G.onpointercancel=()=>{lpStop();if(drag){const b=drag.t=='box';drag=null;if(b)S.mode='draw';ui();draw();save()}};
 K.onpointerdown=e=>{const r=K.getBoundingClientRect(),p=MAX-Math.floor((e.clientY-r.top)/RH);if(p>=MIN&&p<=MAX)prev(p)};
 
 const chg=()=>{ui();draw();save()},zoom=()=>{SW=S.zx;RH=S.zy;draw();save()};
@@ -113,10 +117,10 @@ function menu(x,y){
  showMenu(x,y,it)}
 function showMenu(x,y,it){
  const m=$('cm');m.innerHTML='<div></div>';const b=m.firstChild;
- it.forEach(([t,f])=>{const k=document.createElement('button');k.textContent=t;k.onclick=()=>{m.hidden=true;f();chg()};b.appendChild(k)});
- m.hidden=false;b.style.left=Math.max(4,Math.min(x,innerWidth-224))+'px';b.style.top=Math.max(4,Math.min(y,innerHeight-it.length*44-24))+'px';
+ it.forEach(([t,f])=>{const k=document.createElement('button');k.textContent=t;k.onclick=()=>{if(Date.now()-cmT<250)return;m.hidden=true;f();chg()};b.appendChild(k)});
+ m.hidden=false;cmT=Date.now();b.style.left=Math.max(4,Math.min(x,innerWidth-224))+'px';b.style.top=Math.max(4,Math.min(y,innerHeight-it.length*44-24))+'px';
 }
-$('cm').onclick=e=>{if(e.target==$('cm'))$('cm').hidden=true};
+$('cm').onclick=e=>{if(e.target==$('cm')&&Date.now()-cmT>450)$('cm').hidden=true};
 $('mm').onclick=()=>{$('mn').hidden=false;msg('')};
 $('cl').onclick=()=>{$('mn').hidden=true};
 $('mn').onclick=e=>{if(e.target==$('mn'))$('mn').hidden=true};
@@ -175,13 +179,13 @@ $('tv').onpointerdown=e=>{
  if(hd){if(hd.dataset.i!=null){S.cur=+hd.dataset.i;sheet(S.cur)}return}
  if(!ln)return;const ti=+ln.dataset.i,T=S.tracks[ti],x=e.clientX,y=e.clientY;
  if(cp){const c=T.clips.find(k=>k.id==cp.dataset.c),r=cp.getBoundingClientRect();
-  tg={ti,c,el:cp,mv:0,rz:x>r.right-18,x,y,s0:c.s,l0:c.l,t:setTimeout(()=>{tg=null;cmenu(x,y,ti,c)},650)};try{cp.setPointerCapture(e.pointerId)}catch(_){}}
- else{const s=Math.max(0,Math.floor((x-ln.getBoundingClientRect().left)/SPx()/SPB())*SPB());tg={ti,empty:1,x,y,t:setTimeout(()=>{tg=null;emenu(x,y,ti,s)},650)}}
+  tg={ti,c,el:cp,mv:0,rz:x>r.right-18,x,y,s0:c.s,l0:c.l};lpArm(x,y,()=>{tg=null;cmenu(x,y,ti,c)});try{cp.setPointerCapture(e.pointerId)}catch(_){}}
+ else{const s=Math.max(0,Math.floor((x-ln.getBoundingClientRect().left)/SPx()/SPB())*SPB());tg={ti,empty:1,x,y};lpArm(x,y,()=>{tg=null;emenu(x,y,ti,s)})}
 };
 $('tv').onpointermove=e=>{
  if(!tg)return;const dx=e.clientX-tg.x;
- if(tg.t&&Math.hypot(dx,e.clientY-tg.y)>8){clearTimeout(tg.t);tg.t=0}
- if(!tg.c||tg.t)return;
+ if(LP&&Math.hypot(dx,e.clientY-tg.y)>8)lpStop();
+ if(!tg.c||LP)return;
  if(!tg.mv){tg.mv=1;snap()}
  const ds=Math.round(dx/SPx()/4)*4,c=tg.c,M32=32*SPB();
  if(tg.rz)c.l=Math.max(4,tg.l0+ds);else c.s=Math.max(0,tg.s0+ds);
@@ -191,11 +195,12 @@ $('tv').onpointermove=e=>{
  if(!tg.rz){const L=[...$('tv').querySelectorAll('.ln')],j=L.findIndex(l=>{const r=l.getBoundingClientRect();return e.clientY>=r.top&&e.clientY<r.bottom});
   if(j>=0&&j!=tg.ti){const T0=S.tracks[tg.ti];T0.clips=T0.clips.filter(k=>k!=c);S.tracks[j].clips.push(c);L[j].appendChild(tg.el);tg.ti=j;S.cur=j}}
 };
-$('tv').onpointerup=$('tv').onpointercancel=()=>{
- if(!tg)return;clearTimeout(tg.t);const g=tg;tg=null;
+$('tv').onpointerup=()=>{
+ const tap=!!LP;lpStop();if(!tg)return;const g=tg;tg=null;
  if(g.mv){chg();return}
- if(g.t&&g.c){S.cur=g.ti;S.cc=g.c.id;go('roll')}else if(g.t&&g.empty){S.cur=g.ti;ui()}
+ if(tap&&g.c){S.cur=g.ti;S.cc=g.c.id;go('roll')}else if(tap&&g.empty){S.cur=g.ti;ui()}
 };
+$('tv').onpointercancel=()=>{lpStop();if(!tg)return;const g=tg;tg=null;if(g.mv)chg()};
 function sheet(i){
  const T=S.tracks[i],h=$('ts'),c=h.firstChild,q=x=>c.querySelector(x);h.hidden=false;c.style.setProperty('--c',COL[T.ci]);
  c.innerHTML=`<div class="th"><button class="dot"></button><input type="text" maxlength="14"></div><div class="tf"><select class="in"></select></div><div class="tf">${LB('Громкость','v')}${LB('Пан','p')}</div><div class="tf fl"></div><button class="d dng">Удалить дорожку</button><button class="x">Закрыть</button>`;
@@ -217,16 +222,20 @@ function sheet(i){
 $('ts').onclick=e=>{if(e.target==$('ts')){$('ts').hidden=true;ui()}};
 function go(v){S.view=v;ui();if(v=='roll'){draw();const a=cc().notes,z=a.length?Math.max(...a.map(n=>n.p)):77;$('sc').scrollTop=Math.max(0,(MAX-z-4)*RH);$('sc').scrollLeft=0}viewNav()}
 $('bk').onclick=()=>go('tracks');
+$('em').onclick=()=>{$('ep').hidden=false};$('ex').onclick=()=>{$('ep').hidden=true};$('ep').onclick=e=>{if(e.target==$('ep'))$('ep').hidden=true};
 $('vt').onchange=e=>{S.hT=!e.target.checked;chg();toast('Вкладки дорожек '+(S.hT?'скрыты':'показаны')+' (в редакторе)')};$('vp').onchange=e=>{S.hP=!e.target.checked;chg();toast('Панель инструментов '+(S.hP?'скрыта':'показана')+' (в редакторе)')};
 addEventListener('resize',()=>{if(S.view=='tracks')renderTL()});
 ui();draw();
-Hooks.onStart=()=>{$('pl').textContent='■'};
+/* автопрокрутка за playhead отключается на 2.5 с после касания/прокрутки пользователем */
+let fz=0;const hold=()=>{fz=Date.now()+2500};
+['touchstart','touchmove','wheel'].forEach(t=>{$('tv').addEventListener(t,hold,{passive:true});$('sc').addEventListener(t,hold,{passive:true})});
+Hooks.onStart=()=>{$('pl').textContent='■';fz=0};
 Hooks.onStop=()=>{$('pl').textContent='▶';$('ph').style.display='none';placePH()};
 Hooks.onTick=st=>{const p=$('tph'),tv=$('tv'),x=HW+st*SPx();
  if(p)p.style.left=x+'px';
- if(S.view=='tracks'){if(x>tv.scrollLeft+tv.clientWidth-40||x<tv.scrollLeft+HW)tv.scrollLeft=Math.max(0,x-HW-20)}
+ if(S.view=='tracks'){if(Date.now()>fz&&(x>tv.scrollLeft+tv.clientWidth-40||x<tv.scrollLeft+HW))tv.scrollLeft=Math.max(0,x-HW-20)}
  else if(cc()){const rx=(st-cc().s)*SW,sc=$('sc'),h=$('ph');h.style.display=rx>=0&&rx<=CL()*SW?'block':'none';h.style.left=rx+'px';
-  if(rx+KW>sc.scrollLeft+sc.clientWidth-20||rx+KW<sc.scrollLeft)sc.scrollLeft=Math.max(0,rx-20)}};
+  if(Date.now()>fz&&(rx+KW>sc.scrollLeft+sc.clientWidth-20||rx+KW<sc.scrollLeft))sc.scrollLeft=Math.max(0,rx-20)}};
 /* полный экран: «принудительный» режим = возврат при первом же касании после выхода */
 let fsMsg=0,FA=false;
 const fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -258,18 +267,18 @@ function pinch(el,cb){
  const up=e=>{if(!P.has(e.pointerId))return;const was=P.size;P.delete(e.pointerId);if(was>=2){e.stopPropagation();if(P.size<2&&a){a=null;cb.end()}}};
  el.addEventListener('pointerup',up,true);el.addEventListener('pointercancel',up,true);
 }
-let pz=null,pr=0;
+let pz=null,pr=0,pr2=0;
 pinch($('sc'),{
- start:d=>{if(lp){clearTimeout(lp.t);lp=null}if(drag&&drag.t!='box'&&hist.length)rs(hist.pop());drag=null;
+ start:d=>{lpStop();if(drag&&drag.t!='box'&&hist.length)rs(hist.pop());drag=null;
   const r=G.getBoundingClientRect(),s=$('sc').getBoundingClientRect();pz={sw:SW,rh:RH,dx:d.dx,dy:d.dy,ax:(d.mx-r.left)/SW,ay:(d.my-r.top)/RH,ox:d.mx-s.left,oy:d.my-s.top};draw()},
  move:d=>{if(!pz)return;const sw=cl(Math.round(pz.sw*d.dx/pz.dx),8,100),rh=cl(Math.round(pz.rh*d.dy/pz.dy),12,48);if(sw==SW&&rh==RH)return;SW=S.zx=sw;RH=S.zy=rh;
-  cancelAnimationFrame(pr);pr=requestAnimationFrame(()=>{draw();const sc=$('sc');sc.scrollLeft=KW+pz.ax*SW-pz.ox;sc.scrollTop=pz.ay*RH-pz.oy})},
+  const z=pz;cancelAnimationFrame(pr);pr=requestAnimationFrame(()=>{draw();const sc=$('sc');sc.scrollLeft=KW+z.ax*SW-z.ox;sc.scrollTop=z.ay*RH-z.oy})},
  end:()=>{pz=null;save()}});
 let pt=null;
 pinch($('tv'),{
- start:d=>{if(tg){clearTimeout(tg.t);if(tg.mv&&hist.length)rs(hist.pop());tg=null}const t=$('tv'),r=t.getBoundingClientRect();pt={tz:S.tz,dx:d.dx,ax:(t.scrollLeft+d.mx-r.left-HW)/S.tz,ox:d.mx-r.left}},
+ start:d=>{lpStop();if(tg){if(tg.mv&&hist.length)rs(hist.pop());tg=null}const t=$('tv'),r=t.getBoundingClientRect();pt={tz:S.tz,dx:d.dx,ax:(t.scrollLeft+d.mx-r.left-HW)/S.tz,ox:d.mx-r.left}},
  move:d=>{if(!pt)return;const tz=cl(Math.round(pt.tz*d.dx/pt.dx),48,320);if(tz==S.tz)return;S.tz=tz;
-  cancelAnimationFrame(pr);pr=requestAnimationFrame(()=>{renderTL();$('tv').scrollLeft=HW+pt.ax*S.tz-pt.ox})},
+  const q=pt;cancelAnimationFrame(pr2);pr2=requestAnimationFrame(()=>{renderTL();$('tv').scrollLeft=HW+q.ax*S.tz-q.ox})},
  end:()=>{pt=null;chg()}});
 
 /* ---------- тональность, навигация, микшер, справка ---------- */
@@ -333,16 +342,21 @@ const Nav=(()=>{
 })();
 function viewNav(){S.view!='tracks'?Nav.open('view',()=>go('tracks')):Nav.shut('view')}
 /* модалки: слой появляется/исчезает сам по атрибуту hidden — правки каждой кнопки закрытия не нужны */
-new MutationObserver(ms=>ms.forEach(m=>{const el=m.target;if(!['mn','ts','rf','cm'].includes(el.id))return;
+new MutationObserver(ms=>ms.forEach(m=>{const el=m.target;if(!['mn','ts','rf','cm','ep'].includes(el.id))return;
  if(el.hidden)Nav.shut(el.id);else Nav.open(el.id,()=>{el.hidden=true;if(el.id=='ts')ui()})}))
  .observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
 Debug.hook=on=>on?Nav.open('dbg',()=>Debug.hide()):Nav.shut('dbg');
 /* заставка: реальная очередь задач. Boot.task(promise) — для загрузки сэмплов */
-const Boot={n:0,d:0,t0:Date.now(),off:0,
+const Boot={n:0,d:0,off:0,
  task(p){this.n++;Promise.resolve(p).catch(e=>console.error('boot',e)).then(()=>{this.d++;this.fin()})},
- fin(){const u=$('bu');if(u)u.style.width=this.d/Math.max(1,this.n)*100+'%';if(this.d>=this.n)setTimeout(()=>this.hide(),Math.max(0,1200-(Date.now()-this.t0)))},
- hide(){if(this.off)return;this.off=1;const b=$('boot');if(!b)return;b.classList.add('off');setTimeout(()=>b.remove(),800)}};
+ /* снимаем заставку только когда: все задачи готовы + window.load + прошло ≥1.2 с от начала навигации + отрисованы 2 кадра приложения */
+ fin(){const u=$('bu');if(u)u.style.width=this.d/Math.max(1,this.n)*100+'%';if(this.d<this.n)return;
+  const go=()=>setTimeout(()=>this.paint(),Math.max(0,1200-performance.now()));
+  document.readyState=='complete'?go():addEventListener('load',go,{once:true})},
+ paint(){let k=0;const f=()=>++k>=2?this.hide():requestAnimationFrame(f);requestAnimationFrame(f);setTimeout(()=>this.hide(),600)},
+ hide(){if(this.off)return;this.off=1;const b=$('boot');if(!b)return;b.classList.add('off');setTimeout(()=>b.remove(),700);
+  try{const n=performance.getEntriesByType('navigation')[0];console.log('boot: '+(n?n.type:'?')+', hide@'+Math.round(performance.now())+'ms')}catch(e){}}};
 /* rAF не приходит, пока страница не отрисована (запуск в горизонтали, PWA) — страхуем таймером */
 Boot.task(new Promise(r=>{requestAnimationFrame(r);setTimeout(r,400)}));
 setTimeout(()=>Boot.hide(),6000); /* жёсткий предел; при загрузке больших сэмплов увеличить */
-['resize','orientationchange','pageshow','visibilitychange'].forEach(e=>addEventListener(e,()=>{if(Date.now()-Boot.t0>1500)Boot.hide()}));
+['resize','orientationchange','pageshow','visibilitychange'].forEach(e=>addEventListener(e,()=>{if(performance.now()>1500&&document.readyState=='complete')Boot.hide()}));

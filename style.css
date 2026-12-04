@@ -131,3 +131,21 @@ button:active{transform:scale(.95)}
 /* переключатели в настройках: крупная зона нажатия */
 .card input[type=checkbox]{width:26px;height:26px;margin:0;flex:none;accent-color:var(--acc)}
 .card label:has(input[type=checkbox]){min-height:44px;cursor:pointer}
+
+/* Этап 3: редактор, playhead, заставка */
+html,body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.ru{z-index:3}.hd,.gh{z-index:5}.rc{z-index:6}#tph{z-index:4} /* playhead уходит под заголовки дорожек, а не поверх них */
+#boot.off{opacity:0;pointer-events:none;visibility:visible;transition:opacity .45s ease}
+#eb{gap:10px;padding:6px 10px}
+#tl{display:flex;align-items:center;gap:10px}
+.sep{width:1px;height:24px;background:var(--line);flex:none}
+.seg{display:flex}
+.seg button{border-radius:0;margin-left:-1px;min-width:46px}
+.seg button:first-child{border-radius:10px 0 0 10px;margin-left:0}
+.seg button:last-child{border-radius:0 10px 10px 0}
+.seg button.on{position:relative;z-index:1}
+#ins{max-width:140px}#gr,#ln{padding:0 6px}#em{font-size:18px;width:44px}
+#ep{position:fixed;inset:0;background:rgba(0,0,0,.28);display:flex;align-items:flex-end;z-index:9}#ep[hidden]{display:none}
+#ep .card{max-width:480px;margin:0 auto}
+@media (orientation:portrait){#eb{flex-wrap:wrap;overflow:visible}}
+@media (orientation:landscape) and (max-height:520px){body.vr #nav{display:none}#eb{padding:3px 10px}}

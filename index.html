@@ -7,6 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#17191d">
+<meta name="color-scheme" content="dark">
+<style>html,body{background:#121418}</style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Камерная DAW</title>
@@ -26,14 +28,17 @@
  <div id="tv"></div>
  <div id="mx" hidden></div>
  <div id="ed" hidden>
-  <div class="row"><button id="bk">← Таймлайн</button><select id="ins"></select><button id="mu">M</button><button id="so">S</button></div>
-  <div class="row" id="tabs"></div>
-  <div class="row" id="tl">
-   <button data-m="draw">✏️</button><button data-m="erase">🧽</button><button data-m="hand">✋</button>
-   <select id="gr"><option value="1">сетка 1/16</option><option value="2">сетка 1/8</option><option value="4">сетка 1/4</option></select>
-   <select id="ln"><option value="1">1/16</option><option value="2">1/8</option><option value="4">1/4</option><option value="8">1/2</option><option value="12">3/4</option><option value="16">1</option></select>
-   <button id="xa">↔+</button><button id="xb">↔−</button><button id="ya">↕+</button><button id="yb">↕−</button><select id="kr"></select><select id="ks"></select>
+  <div class="row" id="eb">
+   <button id="bk" title="Таймлайн">←</button><select id="ins"></select><button id="mu">M</button><button id="so">S</button>
+   <span class="sep"></span>
+   <span id="tl">
+    <span class="seg"><button data-m="draw">✏️</button><button data-m="erase">🧽</button><button data-m="hand">✋</button></span>
+    <select id="gr" title="Сетка"><option value="1">▦ 1/16</option><option value="2">▦ 1/8</option><option value="4">▦ 1/4</option></select>
+    <select id="ln" title="Длина новой ноты"><option value="1">♩ 1/16</option><option value="2">♩ 1/8</option><option value="4">♩ 1/4</option><option value="8">♩ 1/2</option><option value="12">♩ 3/4</option><option value="16">♩ 1</option></select>
+   </span>
+   <button id="em" title="Ещё">⋯</button>
   </div>
+  <div class="row" id="tabs"></div>
   <div id="sc"><div id="in2"><canvas id="K"></canvas><div id="gw"><canvas id="G"></canvas><div id="ph"></div></div></div></div>
  </div>
 </div>
@@ -52,6 +57,13 @@
 </div></div>
 <div id="ts" hidden><div class="card"></div></div>
 <div id="rf" hidden><div class="card"></div></div>
+<div id="ep" hidden><div class="card">
+ <b>Редактор</b>
+ <div class="tf"><span class="lb">Масштаб по времени</span><button id="xb">↔−</button><button id="xa">↔+</button></div>
+ <div class="tf"><span class="lb">Масштаб по высоте</span><button id="yb">↕−</button><button id="ya">↕+</button></div>
+ <div class="tf"><span class="lb">Тональность</span><select id="kr"></select><select id="ks"></select></div>
+ <button class="x" id="ex">Закрыть</button>
+</div></div>
 <div id="cm" hidden></div>
 <input type="file" id="lf" accept=".json,application/json" hidden>
 <script src="debug.js"></script>
