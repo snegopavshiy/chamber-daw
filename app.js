@@ -1,6 +1,19 @@
 /* app.js — интерфейс: таймлайн, редактор нот, меню, настройки. Связывает project.js, engine.js и exporters.js. */
 /* ИДЕЯ: Chamber/DAW — мобильная DAW с хорошими звуками; интерфейс мягкий и практичный, «фишки» через настройки. Анализатор — позже (заглушка в #nav). TODO: SW=S.zx после объявления let SW. */
 const MAX=84,MIN=36,N=MAX-MIN+1,KW=46;let SW=30,RH=22;
+
+/* === ДОБАВЛЕНО ДЛЯ ТЕМЫ "ТИТАН" === */
+// Переопределяем палитру цветов дорожек на оттенки серого/металла, чтобы не зависеть от project.js
+const TITANIUM_COLORS = ['#c4c9d1', '#9ba3af', '#6e7681', '#484f58', '#30363d', '#21262d', '#8b949e', '#57606a'];
+if (typeof COL !== 'undefined') {
+  for (let i = 0; i < Math.min(COL.length, TITANIUM_COLORS.length); i++) {
+    COL[i] = TITANIUM_COLORS[i];
+  }
+} else {
+  window.COL = TITANIUM_COLORS;
+}
+/* =================================== */
+
 /* ---------- drawing ---------- */
 const G=$('G'),K=$('K'),dpr=Math.min(window.devicePixelRatio||1,2);
 function size(c,w,h){const e=Math.min(dpr,Math.sqrt(1.4e7/(w*h)));c.width=Math.floor(w*e);c.height=Math.floor(h*e);c.style.width=w+'px';c.style.height=h+'px';const x=c.getContext('2d');x.setTransform(c.width/w,0,0,c.height/h,0,0);return x}
@@ -13,7 +26,7 @@ function draw(){
  for(let r=0;r<N;r++){const p=MAX-r,b=BLK.includes(p%12);
   c.fillStyle=b?v('--rowb'):v('--rowa');c.fillRect(0,r*RH,W,RH);
   const sc=S.ks&&S.ks!='none'?SCALES[S.ks].i:null,tn=((p-(S.kr|0))%12+12)%12,on=!sc||sc.includes(tn);
-  if(sc){c.globalAlpha=tn==0?.22:on?.08:.3;c.fillStyle=on?v('--acc'):'#000';c.fillRect(0,r*RH,W,RH);c.globalAlpha=1}
+  if(sc){c.globalAlpha=tn==0?.22:on?.08:.3;c.fillStyle=on?v('--acc'):v('--bg');c.fillRect(0,r*RH,W,RH);c.globalAlpha=1} /* Заменили #000 на v('--bg') */
   c.fillStyle=v('--line');c.fillRect(0,(r+1)*RH-1,W,p%12==0?1.5:.5);
   k.fillStyle=b?v('--keyb'):v('--key');k.fillRect(0,r*RH,b?KW*.62:KW,RH);
   k.fillStyle=v('--line');k.fillRect(0,(r+1)*RH-1,KW,.5);
@@ -27,7 +40,7 @@ function draw(){
  S.tracks.forEach((T,i)=>{if(i==S.cur||!act(T))return;c.globalAlpha=.28;c.fillStyle=COL[T.ci];
   allN(T).forEach(a=>{const n={p:a.p,s:a.s-K0,l:a.l};if(n.s+n.l<=0||n.s>=CL())return;rr(c,n.s*SW+1,(MAX-n.p)*RH+2,n.l*SW-2,RH-4,4);c.fill()})});
  c.globalAlpha=1;c.fillStyle=COL[tr().ci];c.lineWidth=1;
- cc().notes.forEach(n=>{const s=sel.has(n);c.strokeStyle=s?'#fff':'rgba(0,0,0,.45)';c.lineWidth=s?2:1;rr(c,n.s*SW+1,(MAX-n.p)*RH+2,n.l*SW-2,RH-4,4);c.fill();c.stroke()});
+ cc().notes.forEach(n=>{const s=sel.has(n);c.strokeStyle=s?v('--tx'):'rgba(0,0,0,.45)';c.lineWidth=s?2:1;rr(c,n.s*SW+1,(MAX-n.p)*RH+2,n.l*SW-2,RH-4,4);c.fill();c.stroke()}); /* Заменили #fff на v('--tx') */
  if(drag&&drag.t=='box'&&drag.b){const a=drag.a,b=drag.b;c.strokeStyle=v('--acc');c.lineWidth=2;c.setLineDash([6,4]);c.strokeRect(Math.min(a.x,b.x)*SW,Math.min(a.y,b.y)*RH,Math.abs(a.x-b.x)*SW,Math.abs(a.y-b.y)*RH);c.setLineDash([])}
 }
 function tabs(){
