@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#121212">
+<meta name="theme-color" content="#0f1115">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Камерная DAW</title>
@@ -49,15 +49,17 @@
   <button id="rs">Перезапустить звук</button><div id="ai" style="color:var(--mut);font:11px/1.5 var(--mono);margin-top:10px"></div></details>
  <details><summary>Экспорт</summary><button id="xw">Экспорт WAV</button><button id="xm">Экспорт MIDI</button></details>
  <details><summary>Вид</summary>
+  <label>Масштаб панелей <select id="us"><option value="0.8">80%</option><option value="0.9">90%</option><option value="1">100%</option><option value="1.15">115%</option><option value="1.3">130%</option></select></label>
   <label>Вкладки дорожек в редакторе <input id="vt" type="checkbox"></label>
   <label>Панель инструментов <input id="vp" type="checkbox"></label>
   <label>Плавающая кнопка Play/Stop <input id="vf" type="checkbox"></label>
   <label>Спрашивать при удалении дорожки <input id="cd" type="checkbox"></label></details>
  <details><summary>Экран и отладка</summary><button id="fs">Во весь экран</button><label>Авто-полный экран <input id="fa" type="checkbox"></label><button id="dg">Журнал ошибок</button><button id="tt">Тест ошибки</button></details>
- <div id="ms"></div><button id="cl">Закрыть</button>
+ <div id="ms"></div><button id="cl">Закрыть</button><div id="wm"></div>
 </div></div>
 <div id="ts" hidden><div class="card"></div></div>
 <div id="rf" hidden><div class="card"></div></div>
+<div id="ip" hidden><div class="card"></div></div>
 <div id="cm" hidden></div>
 <button id="fp">▶</button>
 <input type="file" id="lf" accept=".json,application/json" hidden>
@@ -69,5 +71,6 @@
 <script src="exporters.js"></script>
 <script src="theory.js"></script>
 <script src="app.js"></script>
+<script src="helper.js"></script>
 </body>
 </html>

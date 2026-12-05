@@ -1,4 +1,4 @@
-/* ИДЕЯ ДИЗАЙНА: Горы, ночное небо, бирюзовая река. Глубокий графит, матовое стекло, темно-бирюзовые акценты. */
+/* ИДЕЯ ДИЗАЙНА (курс: горы, ночное небо, тёмная бирюза, металлик, матовый графит, тёмный титан; «страницы/пластиковые карточки», тепло дерева в нотах; уходим от Sanctuary):  Горы, ночное небо, бирюзовая река. Глубокий графит, матовое стекло, темно-бирюзовые акценты. */
 
 :root {
   /* Основная графитовая палитра */
@@ -118,20 +118,22 @@ input[type=range] { width: 84px; height: 38px; margin: 0; accent-color: var(--ac
   top: 3px; bottom: 3px;
   border-radius: 0;
   border: none;
-  background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%), linear-gradient(180deg, color-mix(in srgb, var(--c) 9%, var(--rowb)) 0%, color-mix(in srgb, var(--c) 3%, var(--rowb)) 100%); /* фон почти бесцветный (5–9% цвета дорожки), цвет — у нот */
+  background: linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.015) 100%), linear-gradient(180deg, color-mix(in srgb, color-mix(in srgb, var(--c) 9%, var(--rowb)) 84%, transparent) 0%, color-mix(in srgb, color-mix(in srgb, var(--c) 3%, var(--rowb)) 84%, transparent) 100%); /* фон почти бесцветный (5–9% цвета дорожки), цвет — у нот */
   overflow: hidden; touch-action: none;
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), inset 0 -1px 0 rgba(0,0,0,0.28);
 }
 .cp:before {
-  content: ""; position: absolute; top: 0; bottom: 0; left: -4px; right: -4px; pointer-events: none;
-  background-image: linear-gradient(90deg, rgba(255,255,255,0.16) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,0.07) 2px, transparent 2px);
+  content: ""; position: absolute; top: 0; bottom: 0; left: -8px; right: -8px; pointer-events: none;
+  background-image: linear-gradient(90deg, rgba(255,255,255,0.09) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,0.04) 2px, transparent 2px);
   background-size: var(--tz, 120px) 100%, var(--tn, 30px) 100%;
-  background-position: calc(var(--gx, 0px) + 4px) 0, calc(var(--gx, 0px) + 4px) 0;
-  filter: blur(1.5px);
+  background-position: calc(var(--gx, 0px) + 8px) 0, calc(var(--gx, 0px) + 8px) 0;
+  filter: blur(3px);
 }
 .cp:after { display: none; }
 .cp i { position: absolute; left: 8px; top: 4px; font: 500 11px var(--mono); color: var(--tx); pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
-.cp canvas { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0.95; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.55)); }
+/* ноты клипа — отдельный слой .cn поверх всех стёкол дорожки: наложенные клипы больше не перекрывают чужие ноты */
+.cn { position: absolute; top: 3px; bottom: 3px; overflow: hidden; pointer-events: none; z-index: 1; }
+.cn canvas { position: absolute; left: 0; top: 0; opacity: 0.95; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.55)); }
 
 /* Микшер */
 #mx { flex: 1; min-height: 0; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -245,3 +247,56 @@ body.fl #pl{display:none}
 .sc{width:30px;height:30px;min-width:0;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.12)}
 .sc.sel{border-color:var(--tx)}
 .sr input[type=color]{width:44px;height:32px;padding:0;border:0;background:none}
+
+/* ---- 0.5.3.5: масштаб панелей, плавные подложки, цвет/инструмент дорожки, помощник, версия ---- */
+:root { --ui: 1; }
+html { background: var(--bg); }
+#boot { will-change: opacity; }
+@keyframes bf { from { background-color: rgba(0,0,0,0); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); } }
+#mn, #ts, #rf { animation: bf .35s ease-out; }
+
+/* масштаб интерфейса вокруг редактора (Настройки → Вид); окна и холсты не масштабируются */
+.row { padding: calc(8px * var(--ui)); gap: calc(6px * var(--ui)); }
+.row button, .row select, .row input { height: calc(38px * var(--ui)); min-width: calc(38px * var(--ui)); font-size: calc(14px * var(--ui)); padding: 0 calc(12px * var(--ui)); }
+#nav button { height: calc(34px * var(--ui)); font-size: calc(11px * var(--ui)); }
+#tabs button { height: calc(36px * var(--ui)); }
+#pl { width: calc(56px * var(--ui)); font-size: calc(18px * var(--ui)); }
+#bv { width: calc(60px * var(--ui)); }
+@media (orientation: landscape) and (max-height: 400px) {
+  .row button, .row select, .row input { height: calc(32px * var(--ui)); }
+  #nav button { height: calc(30px * var(--ui)); }
+}
+
+/* цвет дорожки: компактный выпадающий список */
+.dot { width: auto; min-width: 0; padding: 0 10px 0 8px; display: flex; align-items: center; gap: 8px; border-radius: 8px; background: rgba(255,255,255,.04); border: 1px solid transparent; font: 12px var(--mono); }
+.dot i { width: 20px; height: 20px; border-radius: 50%; background: var(--c); border: 1px solid rgba(255,255,255,.25); }
+.dot u, .ib u { text-decoration: none; opacity: .5; }
+.cpop { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: var(--rowa); animation: up .2s ease-out; }
+.cpop[hidden] { display: none; }
+.cpop .sc { width: 26px; height: 26px; }
+.cpop .hr { flex-wrap: nowrap; }
+.cpop .hx { flex: 1; min-width: 0; font: 13px var(--mono); }
+.cpop .hr button { flex: none; white-space: nowrap; }
+.cpop .em { font: 11px var(--mono); color: var(--mut); }
+
+/* выбор инструмента: плавно размывает фон */
+.ib { display: flex; align-items: center; gap: 10px; padding: 0 14px; }
+.ib span { flex: 1; text-align: left; }
+#ip { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.45); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: center; animation: bf .35s ease-out; }
+#ip[hidden] { display: none; }
+#ip .card { width: min(92%, 440px); max-height: 80%; border-radius: 16px; animation: pop .2s ease-out; }
+.ig { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.io { display: flex; flex-direction: column; align-items: center; gap: 6px; height: auto; padding: 12px 6px; font-size: 12px; }
+
+/* плавающий помощник: Play/Stop (тап) и инструменты (долгое нажатие) */
+#fp { transition: opacity .5s, transform .1s; touch-action: none; -webkit-touch-callout: none; }
+#fp.idle { opacity: .3; }
+#hp { position: fixed; right: calc(14px + 4px + env(safe-area-inset-right, 0px)); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); z-index: 8; display: flex; flex-direction: column-reverse; gap: 10px; pointer-events: none; }
+#hp button { width: 48px; height: 48px; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center; background: var(--pan-solid); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.5); opacity: 0; transform: translateY(12px) scale(.8); transition: opacity .2s, transform .2s; pointer-events: none; }
+#hp.open button { opacity: 1; transform: none; pointer-events: auto; }
+#hp.open button:nth-child(2) { transition-delay: .03s; }
+#hp.open button:nth-child(3) { transition-delay: .06s; }
+#hp.open button:nth-child(4) { transition-delay: .09s; }
+
+/* версия внизу настроек */
+#wm { margin-top: auto; padding-top: 12px; text-align: center; font: 10px var(--mono); letter-spacing: .12em; color: var(--mut); opacity: .7; }

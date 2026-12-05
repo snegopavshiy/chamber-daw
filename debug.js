@@ -1,5 +1,5 @@
 /* debug.js — журнал ошибок. Грузится первым, ни от чего не зависит. */
-const APP_VER='0.5.3',EXPECT=['instruments','fx','project','engine','exporters','theory','app'];
+const APP_VER='0.5.3.5',EXPECT=['instruments','fx','project','engine','exporters','theory','app','helper'];
 (function(){
  const L=[],t0=Date.now();let bad=0,panel,pre,badge,cb;
  const fmt=a=>a.map(x=>{try{return typeof x=='string'?x:x instanceof Error?(x.stack||x.message):JSON.stringify(x)}catch(e){return String(x)}}).join(' ');
