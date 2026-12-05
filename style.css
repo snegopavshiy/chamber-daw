@@ -335,3 +335,7 @@ body.ov #fp { transition: none; }
 .card label { gap: 12px; }
 .card label select { max-width: 58%; }
 .card details:not([open]) { padding-bottom: 0; }
+
+/* 0.5.3.8: повторная загрузка сразу после первой — без второй заставки (см. скрипт в index.html) */
+html.nosplash #boot { display: none; }
+html.nosplash #app { visibility: visible; }

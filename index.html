@@ -10,6 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Камерная DAW</title>
+<script>/* перезагрузка страницы сразу после предыдущей загрузки (<15 с) — заставку не показываем второй раз; gap пишется в журнал (app.js) */try{var _t=+sessionStorage.getItem("chb-t0")||0,_n=performance.getEntriesByType("navigation")[0],_g=Date.now()-_t;sessionStorage.setItem("chb-gap",_t?_g:-1);if(_n&&_n.type=="reload"&&_t&&_g<15000)document.documentElement.className="nosplash";sessionStorage.setItem("chb-t0",Date.now())}catch(e){}</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>

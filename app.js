@@ -460,6 +460,11 @@ Boot.task(new Promise(r=>{requestAnimationFrame(r);setTimeout(r,400)}));
 Boot.task(new Promise(r=>{document.readyState=='complete'?r():addEventListener('load',r,{once:true});setTimeout(r,2500)})); /* ждём полной загрузки страницы */
 setTimeout(()=>Boot.hide('предел 6 с'),6000); /* жёсткий предел; при загрузке больших сэмплов увеличить */
 /* диагностика мигания заставки: что происходило до её скрытия (смотреть в «Журнал ошибок») */
-try{const n=(performance.getEntriesByType('navigation')[0]||{}).type,c=+(sessionStorage.getItem('chb-loads')||0)+1;sessionStorage.setItem('chb-loads',c);console.log('boot: старт, nav='+n+', загрузка №'+c+' за сессию, '+document.readyState)}catch(e){}
-['pagehide','pageshow','visibilitychange','resize','orientationchange'].forEach(e=>addEventListener(e,()=>{if(!Boot.off)console.log('boot: событие '+e+' +'+(Date.now()-Boot.t0)+' мс')}));
+const bev=[],bor=()=>(screen.orientation&&screen.orientation.type)||'',brec=n=>{if(bev.length<30)bev.push(n+' +'+(Date.now()-Boot.t0)+'мс '+innerWidth+'x'+innerHeight+' '+bor());try{sessionStorage.setItem('chb-ev',bev.join(' | '))}catch(e){}};
+try{const n=(performance.getEntriesByType('navigation')[0]||{}).type,c=+(sessionStorage.getItem('chb-loads')||0)+1,pe=sessionStorage.getItem('chb-ev');sessionStorage.setItem('chb-loads',c);
+ console.log('boot: старт, nav='+n+', загрузка №'+c+', с прошлой загрузки '+sessionStorage.getItem('chb-gap')+' мс, '+(document.documentElement.className||'заставка вкл')+', '+document.readyState+', '+bor()+' '+innerWidth+'x'+innerHeight+', '+(navigator.serviceWorker&&navigator.serviceWorker.controller?'SW активен':'SW нет'));
+ if(pe)console.log('boot: события ПРОШЛОЙ загрузки: '+pe)}catch(e){}
+['pagehide','pageshow','visibilitychange','resize','orientationchange'].forEach(e=>addEventListener(e,()=>brec(e)));
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('controllerchange',()=>brec('SW controllerchange'))}catch(e){}
+brec('старт');
 ['resize','orientationchange','visibilitychange'].forEach(e=>addEventListener(e,()=>{if(Date.now()-Boot.t0>1500)Boot.hide(e)}));
