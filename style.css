@@ -252,7 +252,8 @@ body.fl #pl{display:none}
 :root { --ui: 1; }
 html { background: var(--bg); }
 #boot { will-change: opacity; }
-@keyframes bf { from { background-color: rgba(0,0,0,0); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); } }
+/* только opacity (композитор): анимация самого backdrop-filter перерисовывала сетку таймлайна — мигание */
+@keyframes bf { from { opacity: 0; } }
 #mn, #ts, #rf { animation: bf .35s ease-out; }
 
 /* масштаб интерфейса вокруг редактора (Настройки → Вид); окна и холсты не масштабируются */
@@ -300,3 +301,24 @@ html { background: var(--bg); }
 
 /* версия внизу настроек */
 #wm { margin-top: auto; padding-top: 12px; text-align: center; font: 10px var(--mono); letter-spacing: .12em; color: var(--mut); opacity: .7; }
+
+/* ---- 0.5.3.6: анимации (--an), энергосбережение, неоднородный фон окон, фикс сжатия кнопок ---- */
+:root { --an: 1; --sheet: linear-gradient(155deg, #262d37 0%, #1a1d24 50%, #14201f 100%); }
+.card, #cm div, #toast, #hp button, #fp { background: var(--sheet); }
+.card details, .cpop { background: rgba(10,12,16,.35); }
+.card > * { flex: none; } /* кнопки внизу окна не сжимаются при нехватке высоты («Закрыть» была приплюснута) */
+@keyframes vin { from { opacity: 0; transform: translateY(6px); } }
+#tv:not([hidden]), #ed:not([hidden]), #mx:not([hidden]) { animation: vin calc(.22s * var(--an)) ease-out; }
+button, select, input[type=number], input[type=text] { transition-duration: calc(.15s * var(--an)); }
+.card, #mn .card { animation-duration: calc(.3s * var(--an)); }
+#mn, #ts, #rf, #ip { animation-duration: calc(.35s * var(--an)); }
+#ip .card, #cm div { animation-duration: calc(.2s * var(--an)); }
+.cpop { animation-duration: calc(.2s * var(--an)); }
+#toast { transition-duration: calc(.25s * var(--an)); }
+#fp { transition-duration: calc(.5s * var(--an)), calc(.1s * var(--an)); }
+#hp button { transition-duration: calc(.2s * var(--an)); }
+/* энергосбережение: без анимаций, размытия и фильтров */
+body.eco *, body.eco *::before, body.eco *::after { animation: none !important; transition: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body.eco .cp:before { display: none; }
+body.eco .cn canvas, body.eco .cp canvas { filter: none; }
+body.eco #mn, body.eco #ts, body.eco #rf, body.eco #ip { background: rgba(0,0,0,.82); }

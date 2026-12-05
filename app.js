@@ -4,10 +4,15 @@ const MAX=84,MIN=36,N=MAX-MIN+1,KW=46;let SW=cl(+S.zx||30,8,100),RH=cl(+S.zy||22
 
 /* Палитры дорожек: COL/PAL/tc — в project.js (по умолчанию «дерево»; «Титан» и «Пастель» — заготовки в окне дорожки) */
 /* Настройки интерфейса на устройстве (не в проекте): fl — плавающая кнопка Play/Stop, cd — спрашивать при удалении дорожки */
-const UI=(()=>{const d={fl:0,cd:1,kn:0,sc:1,fav:[]};try{return Object.assign(d,JSON.parse(localStorage.getItem('chamberdaw-ui')||'{}'))}catch(e){return d}})(),uiSave=()=>{try{localStorage.setItem('chamberdaw-ui',JSON.stringify(UI))}catch(e){}};
+const UI=(()=>{const d={fl:0,cd:1,kn:0,sc:1,fav:[],an:'norm',pal:'wood'};try{return Object.assign(d,JSON.parse(localStorage.getItem('chamberdaw-ui')||'{}'))}catch(e){return d}})(),uiSave=()=>{try{localStorage.setItem('chamberdaw-ui',JSON.stringify(UI))}catch(e){}};
 if(!Array.isArray(UI.fav))UI.fav=[];
 /* масштаб панелей вокруг редактора: CSS-переменная --ui (style.css) */
 const applyScale=()=>document.documentElement.style.setProperty('--ui',cl(+UI.sc||1,.7,1.4));applyScale();
+/* анимации: --an — множитель длительности (style.css); «off» = режим энергосбережения (body.eco: без анимаций, размытия и фильтров) */
+const AN={fast:.6,norm:1,slow:1.6,off:0};
+const applyAnim=()=>{const k=AN[UI.an]!=null?UI.an:'norm';document.documentElement.style.setProperty('--an',AN[k]);document.body.classList.toggle('eco',k=='off')};applyAnim();
+/* палитра для новых дорожек (UI.pal, на устройстве); 'wood' — штатные цвета COL без T.col */
+const newCol=i=>{const p=PAL[UI.pal];return p&&UI.pal!='wood'?p.c[i%p.c.length]:undefined};
 
 
 /* ---------- drawing ---------- */
@@ -181,7 +186,7 @@ $('lf').onchange=async e=>{
  catch(x){msg('Это не файл проекта')}
  e.target.value='';
 };
-$('nw').onclick=()=>{snap();stop();S.tracks=[mkT('Дорожка 1','piano',0)];S.cur=0;S.bars=4;S.lr=null;sel.clear();chg();$('mn').hidden=true};
+$('nw').onclick=()=>{snap();stop();S.tracks=[mkT('Дорожка 1','piano',0)];{const c=newCol(0);if(c)S.tracks[0].col=c}S.cur=0;S.bars=4;S.lr=null;sel.clear();chg();$('mn').hidden=true};
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const LH=64,HW=92,SPx=()=>S.tz/SPB(),LB=(t,c)=>`<label class="lb">${t}<input class="${c}" type="range" min="${c=='p'?-100:0}" max="100"></label>`;
@@ -194,8 +199,10 @@ function placeRG(v){const R=v||S.lr,g=document.getElementById('tg');if(!g)return
  if(!b){const ru=g.querySelector('.ru');if(!ru)return;b=document.createElement('div');b.id='lrb';ru.insertBefore(b,ru.firstChild)}
  r.style.left=HW+a+'px';r.style.width=w+'px';b.style.left=a+'px';b.style.width=w+'px'}
 /* nw=1 — дорожка ещё не настроена: окно покажет выбор инструмента, при закрытии флаг снимается */
-function addT(){if(S.tracks.length>=12)return;snap();stop();const T=mkT('Дорожка '+(S.tracks.length+1),'strings',S.tracks.length);T.nw=1;S.tracks.push(T);S.cur=S.tracks.length-1;sel.clear();chg();sheet(S.cur)}
+function addT(){if(S.tracks.length>=12)return;snap();stop();const T=mkT('Дорожка '+(S.tracks.length+1),'strings',S.tracks.length);T.nw=1;{const c=newCol(S.tracks.length);if(c)T.col=c}S.tracks.push(T);S.cur=S.tracks.length-1;sel.clear();chg();sheet(S.cur)}
 function clipDraw(cv,T,c,px){const w=Math.max(1,c.l*px),h=LH-8,x=size(cv,w,h);if(!c.notes.length)return;let a=999,z=0;c.notes.forEach(n=>{a=Math.min(a,n.p);z=Math.max(z,n.p)});const r=Math.max(10,z-a+1);x.fillStyle=tc(T);c.notes.forEach(n=>{if(n.s<c.l)x.fillRect(n.s*px,16+(z-n.p)/r*(h-24),Math.max(2,Math.min(n.l,c.l-n.s)*px-1),Math.max(2,(h-24)/r))})}
+/* solo — только одна дорожка (включение на другой снимает предыдущую) */
+const soloT=T=>{const v=!T.solo;S.tracks.forEach(x=>{x.solo=false});T.solo=v;mix();chg()};
 function renderTL(){
  const t=$('tv'),px=SPx(),W=LN()*px+70+(t.clientWidth||0),sl=t.scrollLeft,st=t.scrollTop,g=document.createElement('div'),E=(c,h)=>{const d=document.createElement('div');d.className=c;if(h)d.innerHTML=h;return d};
  g.id='tg';g.style.setProperty('--tz',S.tz+'px');g.style.setProperty('--tn',S.tz/S.num+'px');g.style.gridTemplateColumns=`${HW}px ${W}px`;
@@ -207,7 +214,7 @@ function renderTL(){
  S.tracks.forEach((T,i)=>{
   const h=E('hd'+(i==S.cur?' cur':''),'<b></b><span><button>M</button><button>S</button></span>');h.dataset.i=i;h.style.setProperty('--c',tc(T));h.firstChild.textContent=T.n;
   const[bm,bs]=h.querySelectorAll('button');bm.className=T.mute?'on':'';bs.className=T.solo?'on':'';
-  bm.onclick=()=>{T.mute=!T.mute;mix();chg()};bs.onclick=()=>{T.solo=!T.solo;mix();chg()};
+  bm.onclick=()=>{T.mute=!T.mute;mix();chg()};bs.onclick=()=>soloT(T);
   const l=E('ln'+(act(T)?'':' mt'));l.dataset.i=i;l.style.setProperty('--c',tc(T));l.insertAdjacentHTML('beforeend','<s class="pe" style="left:'+LN()*px+'px"></s>');
   l.style.cssText+=`;width:${W}px;background-image:linear-gradient(90deg,var(--line) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:${S.tz}px 100%,${S.tz/S.num}px 100%`;
   const nl=[];T.clips.forEach(c=>{const e=E('cp','<i></i>');e.dataset.c=c.id;e.firstChild.textContent=T.n;e.style.left=c.s*px+'px';e.style.width=c.l*px+'px';e.style.setProperty('--gx',-c.s*px+'px');l.appendChild(e);const n=E('cn'),cv=document.createElement('canvas');n.style.left=e.style.left;n.style.width=e.style.width;n.appendChild(cv);clipDraw(cv,T,c,px);e._cn=n;nl.push(n)});nl.forEach(n=>l.appendChild(n)); /* слой нот — после всех стёкол дорожки */
@@ -338,6 +345,9 @@ $('vf').onchange=e=>{UI.fl=e.target.checked?1:0;uiSave();ui()};$('cd').onchange=
 $('fp').onclick=()=>{if(typeof Helper!='undefined'&&Helper.swallow())return;playing?stop():play()}; /* после долгого нажатия (меню помощника) тап не переключает Play */
 $('us').value=String(UI.sc);$('us').onchange=e=>{UI.sc=+e.target.value;uiSave();applyScale()};
 $('wm').textContent='Chamber/DAW · v'+APP_VER;
+$('an').value=UI.an;$('an').onchange=e=>{UI.an=e.target.value;uiSave();applyAnim()};
+$('np').innerHTML=Object.keys(PAL).map(k=>'<option value="'+k+'">'+PAL[k].n+'</option>').join('');$('np').value=UI.pal;$('np').onchange=e=>{UI.pal=e.target.value;uiSave()};
+$('ap').onclick=()=>{snap();S.tracks.forEach((T,i)=>{const c=newCol(i);if(c)T.col=c;else delete T.col});chg();toast('Палитра применена к проекту')};
 $('kb').onclick=()=>{UI.kn=UI.kn?0:1;uiSave();ui();draw()};
 $('rs').onclick=()=>{audioApply();ensure();$('ai').textContent=audioInfo();toast('Звук перезапущен')};
 self.__dbgState=()=>({view:S.view,tracks:S.tracks.length,bars:S.bars,bpm:S.bpm,cur:S.cur,playing});
@@ -386,7 +396,7 @@ function renderMX(){
   const q=x=>r.querySelector(x);q('b').textContent=T.n;q('.v').value=T.vol*100;q('.p').value=T.pan*100;
   q('.m').className='m'+(T.mute?' on':'');q('.s').className='s'+(T.solo?' on':'');
   q('.v').oninput=e=>{T.vol=e.target.value/100;mix();save()};q('.p').oninput=e=>{T.pan=e.target.value/100;mix();save()};
-  q('.m').onclick=()=>{T.mute=!T.mute;mix();chg()};q('.s').onclick=()=>{T.solo=!T.solo;mix();chg()};
+  q('.m').onclick=()=>{T.mute=!T.mute;mix();chg()};q('.s').onclick=()=>soloT(T);
   t.appendChild(r)});
  const m=document.createElement('div');m.className='mr rv';m.style.setProperty('--c','var(--acc)');
  m.innerHTML='<b>Общий реверб</b><label class="lb a">Зал<input type="range" min="0" max="100"></label>';

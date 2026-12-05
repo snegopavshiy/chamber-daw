@@ -1,6 +1,6 @@
 /* helper.js — плавающий помощник редактирования. Отдельный модуль: можно развивать независимо от app.js.
    Кнопка #fp (включается в Настройки → Вид): тап — Play/Stop (обработчик в app.js), долгое нажатие (HOLD мс) — веер инструментов.
-   При бездействии (IDLE мс) кнопка уходит в тень (класс .idle).
+   При бездействии (IDLE мс) кнопка уходит в тень (класс .idle); просыпается только от касания самой кнопки/веера, не от касаний по экрану.
    Добавить свой инструмент:  Helper.register({id, label, icon, run(), on(), show()})
    id — уникальное имя; label — подпись; icon — содержимое svg 24×24 (контур); run() — действие;
    on() — подсветка (необязательно); show() — когда показывать (необязательно, например S.view=='roll').
@@ -18,8 +18,7 @@ const Helper=(()=>{
  fp.addEventListener('pointerdown',()=>{wake();clearTimeout(hold);hold=setTimeout(()=>{hold=0;swal=1;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}open()},HOLD)});
  ['pointerup','pointercancel','pointerleave'].forEach(t=>fp.addEventListener(t,()=>{clearTimeout(hold);if(swal)setTimeout(()=>{swal=0},350)}));
  fp.addEventListener('contextmenu',e=>e.preventDefault());
- addEventListener('pointerdown',e=>{wake();if(hp.classList.contains('open')&&!(e.target.closest&&e.target.closest('#hp,#fp')))close()},{capture:true,passive:true});
- addEventListener('keydown',wake,{passive:true});
+ addEventListener('pointerdown',e=>{if(hp.classList.contains('open')&&!(e.target.closest&&e.target.closest('#hp,#fp')))close()},{capture:true,passive:true});
  wake();
  return{register,open,close,wake,tools,swallow(){const s=swal;swal=0;return s}};
 })();
