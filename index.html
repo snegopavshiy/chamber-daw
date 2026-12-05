@@ -16,7 +16,7 @@
 <div id="boot"><div><div class="bt">CHAMBER<span>/</span>DAW</div><div class="bl"><i>SYS // AUDIO ENGINE</i><i>SYS // INSTRUMENT BANK</i><i>SYS // PLUGIN BUS</i><i>PROJECT // RESTORE</i></div><div class="bb"><u id="bu"></u></div></div></div>
 <div id="app">
  <div class="row">
-  <button id="rw">⏮</button><button id="pl">▶</button><button id="lp">⟲</button><button id="me">Мет</button>
+  <button id="rw">⏮</button><button id="pl">▶</button><button id="lp">⟲</button><button id="lr">[ ]</button><button id="me">Мет</button>
   <input id="bv" type="number" min="40" max="220" inputmode="numeric">
   <select id="nu"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select>
   <span class="sp"></span>
@@ -42,7 +42,6 @@
  <b>Настройки</b>
  <details open><summary>Проект</summary>
   <label>Тактов <span class="st"><button id="bm">−</button><span id="bs"></span><button id="bp">+</button></span></label>
-  <label>Шагов отмены (5–20) <input id="hn" type="number" min="5" max="20" inputmode="numeric" style="width:72px"></label>
   <button id="xp">Сохранить проект (.json)</button><button id="lo">Загрузить проект</button><button id="nw">Новый проект</button></details>
  <details><summary>Звук (система)</summary>
   <label>Задержка / буфер <select id="al"><option value="interactive">Минимальная</option><option value="balanced">Сбалансированная</option><option value="playback">Стабильная</option><option value="0.02">Буфер 20 мс</option><option value="0.05">Буфер 50 мс</option><option value="0.1">Буфер 100 мс</option><option value="0.2">Буфер 200 мс</option></select></label>

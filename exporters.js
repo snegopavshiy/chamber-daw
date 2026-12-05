@@ -1,13 +1,13 @@
 /* exporters.js — офлайн-рендер, WAV, MIDI, ZIP, сохранение файлов. Зависит от engine.js и project.js. */
 async function render(){
- const d=60/S.bpm/4,c=new OfflineAudioContext(2,Math.ceil((LN()*d+3)*44100),44100),X=mk(c);
+ const sr=+AUD.sr||(ctx&&ctx.sampleRate)||44100,d=60/S.bpm/4,c=new OfflineAudioContext(2,Math.ceil((LN()*d+3)*sr),sr),X=mk(c);
  S.tracks.forEach((T,i)=>{if(act(T))allN(T).forEach(n=>voice(c,T.inst,n.p,n.s*d,n.l*d*.97,X.t[i].g))});
  return c.startRendering();
 }
 function wav(buf){
- const ch=[buf.getChannelData(0),buf.getChannelData(1)],n=buf.length,o=new DataView(new ArrayBuffer(44+n*4));
+ const ch=[buf.getChannelData(0),buf.getChannelData(1)],n=buf.length,sr=buf.sampleRate,o=new DataView(new ArrayBuffer(44+n*4));
  const W=(i,s)=>{for(let k=0;k<s.length;k++)o.setUint8(i+k,s.charCodeAt(k))};
- W(0,'RIFF');o.setUint32(4,36+n*4,true);W(8,'WAVEfmt ');o.setUint32(16,16,true);o.setUint16(20,1,true);o.setUint16(22,2,true);o.setUint32(24,44100,true);o.setUint32(28,176400,true);o.setUint16(32,4,true);o.setUint16(34,16,true);W(36,'data');o.setUint32(40,n*4,true);
+ W(0,'RIFF');o.setUint32(4,36+n*4,true);W(8,'WAVEfmt ');o.setUint32(16,16,true);o.setUint16(20,1,true);o.setUint16(22,2,true);o.setUint32(24,sr,true);o.setUint32(28,sr*4,true);o.setUint16(32,4,true);o.setUint16(34,16,true);W(36,'data');o.setUint32(40,n*4,true);
  for(let i=0;i<n;i++)for(let k=0;k<2;k++)o.setInt16(44+i*4+k*2,cl(ch[k][i],-1,1)*32767,true);
  return new Uint8Array(o.buffer);
 }

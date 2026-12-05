@@ -1,7 +1,7 @@
 /* engine.js — звуковой движок: граф дорожек и плагинов, планировщик, play/stop. Зависит от project.js, instruments.js, fx.js. С экраном общается только через Hooks (onStart/onStop/onTick), UI их назначает. */
 /* ПЛАН: сенды и анализатор (AnalyserNode на мастере) — позже; точка вставки — mk(). Цель: стабильность и плавность звука. */
 const Hooks={onStart(){},onStop(){},onTick(){}};
-let ctx,M,playing=false,nl=0,t0=0,timer=0,passes=0;
+let ctx,M,playing=false,nl=0,t0=0,timer=0,passes=0,p0=0;
 /* Системные настройки звука — на устройстве (не в проекте): lat — latencyHint (имя или секунды), sr — частота (0 = авто), la — упреждение планировщика, с */
 const AUD=(()=>{const d={lat:'interactive',sr:0,la:.35};try{return Object.assign(d,JSON.parse(localStorage.getItem('chamberdaw-audio')||'{}'))}catch(e){return d}})();
 const audioSave=()=>{try{localStorage.setItem('chamberdaw-audio',JSON.stringify(AUD))}catch(e){}};
@@ -17,6 +17,8 @@ function audioInfo(){
  const f=x=>x?(x*1000).toFixed(1)+' мс':'—';
  return 'Сейчас: '+ctx.sampleRate+' Гц · базовая задержка '+f(ctx.baseLatency)+' · вывод '+f(ctx.outputLatency)+' · '+ctx.state;
 }
+/* участок зацикливания S.lr=[a,b] в шагах; нет/некорректен — весь проект */
+const rg=()=>{const l=LN(),r=S.lr;return r&&r[0]<l&&r[1]>r[0]?[r[0],Math.min(r[1],l)]:[0,l]};
 const act=T=>!T.mute&&(!S.tracks.some(x=>x.solo)||T.solo);
 function mk(c){
  const m=c.createGain();m.gain.value=.9;m.connect(c.destination);
@@ -36,15 +38,15 @@ function ensure(){
 function click(t,acc){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?1500:1000;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.06)}
 function prev(p){ensure();voice(ctx,tr().inst,p,ctx.currentTime+.01,.35,M.t[S.cur].g)}
 function sched(){
- const d=60/S.bpm/4,ld=LN()*d;
+ const[ra,rb]=rg(),d=60/S.bpm/4,ld=(rb-ra)*d;
  while(nl<ctx.currentTime+(+AUD.la||.35)){
   if(!S.loop&&passes>=1)return;
-  const f=passes?0:S.ph;
-  S.tracks.forEach((T,i)=>{const x=M.t[i];if(x&&act(T))allN(T).forEach(n=>{if(n.s>=f)voice(ctx,T.inst,n.p,nl+n.s*d,n.l*d*.97,x.g)})});
-  if(S.metro)for(let b=0;b<S.bars*S.num;b++)if(b*4>=f)click(nl+b*4*d,b%S.num==0);
+  const f=passes?ra:p0;
+  S.tracks.forEach((T,i)=>{const x=M.t[i];if(x&&act(T))allN(T).forEach(n=>{if(n.s>=f&&n.s<rb)voice(ctx,T.inst,n.p,nl+(n.s-ra)*d,Math.min(n.l,rb-n.s)*d*.97,x.g)})});
+  if(S.metro)for(let k=0;k*4<rb;k++){const s=k*4;if(s>=f)click(nl+(s-ra)*d,k%S.num==0)}
   nl+=ld;passes++}
 }
-function play(){ensure();const d=60/S.bpm/4;t0=nl=ctx.currentTime+.1-S.ph*d;passes=0;playing=true;sched();timer=setInterval(sched,40);Hooks.onStart();raf()}
+function play(){ensure();const[ra,rb]=rg(),d=60/S.bpm/4;p0=S.ph>=ra&&S.ph<rb?S.ph:ra;t0=nl=ctx.currentTime+.1-(p0-ra)*d;passes=0;playing=true;sched();timer=setInterval(sched,40);Hooks.onStart();raf()}
 function stop(){
  if(!playing)return;playing=false;clearInterval(timer);
  if(M){M.m.gain.setTargetAtTime(0,ctx.currentTime,.03);M=null}
@@ -52,9 +54,9 @@ function stop(){
 }
 function raf(){
  if(!playing)return;
- const d=60/S.bpm/4,el=Math.max(0,ctx.currentTime-t0),ld=LN()*d;
+ const[ra,rb]=rg(),d=60/S.bpm/4,el=Math.max(0,ctx.currentTime-t0),ld=(rb-ra)*d;
  if(!S.loop&&el>=ld){stop();return}
- const st=(el%ld)/d;Hooks.onTick(st);
+ const st=ra+(el%ld)/d;Hooks.onTick(st);
  requestAnimationFrame(raf);
 }
 
