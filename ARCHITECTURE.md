@@ -31,7 +31,7 @@ manifest.webmanifest  PWA
 | debug.js | перехват console/error/unhandledrejection, панель журнала, бейдж ⚠ | ни о чём |
 | instruments.js | `INST`, `registerInstrument`, `voice(ctx,name,pitch,t,dur,dest)` | WebAudio |
 | fx.js | `FX`, `registerFX`; delay, filter, hall, warm, comp, sat | WebAudio |
-| project.js | `S`, `mkT`, `allN`, история `snap/rs`, `save`, `proj`, `fit`, хелперы `$ tr cc SPB LN cl uid` | localStorage |
+| project.js | `S`, `mkT`, `allN`, история `snap/rs`, `save`, `proj`, `fit`, хелперы `$ tr cc SPB LN cl uid` $ null-безопасен: нет элемента → console.warn('нет элемента #id') + заглушка | localStorage |
 | engine.js | `mk` (граф), `mix`, `ensure`, `sched`, `play/stop`, `prev`, `act`, `Hooks`; системные настройки звука `AUD`, `newCtx`, `audioApply`, `audioInfo` | S, INST, FX |
 | exporters.js | `render`, `wav`, `midi`, `zip`, `dl`, `msg` | engine, S |
 | theory.js | `NOTES`, `SCALES`, `REF`, `circleHTML`, функции квинтового круга | ничего |
@@ -109,6 +109,8 @@ mix() → плавно обновляет gain/pan/fx и реверб без п�
 **Исправлено в этапе 3:** `pt is null` в pinch; плейхед уезжал/перекрывал заголовки и автопрокрутка мешала работать с клипами во время воспроизведения; громкость/пан в `mix()` (теперь через `ramp`); лишние `ui()/draw()` и тяжёлый `draw()` на старте (мигание заставки), заставка ждёт `load`.
 
 **Исправлено в этапе 4:** окно дорожки сразу закрывалось (ghost-click по подложке; плюс защита в `Nav` от ложного `popstate` в первые 350 мс после открытия слоя — причина «после перезапуска» не подтверждена, проверить на устройстве); выбор инструмента только для новой дорожки; настройки звука (см. выше).
+
+**Исправлено в этапе 4.1:** старт падал с `$(...) is null` (привязка `oninput` к элементу, удалённому из index.html — слайдер реверба в настройках) → модуль `app` не регистрировался. `$()` теперь возвращает заглушку и пишет предупреждение в журнал; одна потерянная привязка больше не роняет приложение. .
 
 **Вероятные баги**
 1. **Сохранённый зум не применяется:** project.js делает `SW=S.zx; RH=S.zy`, затем app.js объявляет `let SW=30,RH=22` и затирает. Нужно присвоить после объявления.
