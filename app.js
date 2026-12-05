@@ -217,7 +217,8 @@ function renderTL(){
   bm.onclick=()=>{T.mute=!T.mute;mix();chg()};bs.onclick=()=>soloT(T);
   const l=E('ln'+(act(T)?'':' mt'));l.dataset.i=i;l.style.setProperty('--c',tc(T));l.insertAdjacentHTML('beforeend','<s class="pe" style="left:'+LN()*px+'px"></s>');
   l.style.cssText+=`;width:${W}px;background-image:linear-gradient(90deg,var(--line) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:${S.tz}px 100%,${S.tz/S.num}px 100%`;
-  const nl=[];T.clips.forEach(c=>{const e=E('cp','<i></i>');e.dataset.c=c.id;e.firstChild.textContent=T.n;e.style.left=c.s*px+'px';e.style.width=c.l*px+'px';e.style.setProperty('--gx',-c.s*px+'px');l.appendChild(e);const n=E('cn'),cv=document.createElement('canvas');n.style.left=e.style.left;n.style.width=e.style.width;n.appendChild(cv);clipDraw(cv,T,c,px);e._cn=n;nl.push(n)});nl.forEach(n=>l.appendChild(n)); /* слой нот — после всех стёкол дорожки */
+  const nl=[];T.clips.forEach((c,ci)=>{const e=E('cp','<i></i>');e.dataset.c=c.id;e.firstChild.textContent=T.n;e.style.left=c.s*px+'px';e.style.width=c.l*px+'px';e.style.setProperty('--gx',-c.s*px+'px');l.appendChild(e);{const lb=e.firstChild,ov=T.clips.slice(ci+1).filter(o=>o.s<c.s+c.l&&o.s+o.l>c.s);if(ov.length){const o=Math.min(...ov.map(x=>x.s))-c.s;if(o*px<40)lb.style.display='none';else lb.style.maxWidth=o*px-16+'px'}} /* подпись только на видимой части клипа */
+  const n=E('cn'),cv=document.createElement('canvas');n.style.left=e.style.left;n.style.width=e.style.width;n.appendChild(cv);clipDraw(cv,T,c,px);e._cn=n;nl.push(n)});nl.forEach(n=>l.appendChild(n)); /* слой нот — после всех стёкол дорожки */
   g.append(h,l)});
  const ad=E('hd add','＋ Дорожка');ad.onclick=addT;g.append(ad,E('gl'));for(let k=0,n=Math.max(0,Math.ceil((t.clientHeight-30-(S.tracks.length+1)*LH)/LH));k<n;k++)g.append(E('gh'),E('gl'));
  g.querySelectorAll('.gl').forEach(x=>x.style.cssText+=`;width:${W}px;background-image:linear-gradient(90deg,var(--line) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:${S.tz}px 100%,${S.tz/S.num}px 100%`);
@@ -446,14 +447,19 @@ new MutationObserver(ms=>ms.forEach(m=>{const el=m.target;if(!['mn','ts','rf','c
  .observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
 /* защита от «призрачного» клика: первые 450 мс после открытия окна/меню клики внутри гасятся */
 ['mn','ts','rf','cm','ip'].forEach(id=>$(id).addEventListener('click',e=>{if(Date.now()-($(id)._t||0)<450){e.stopImmediatePropagation();e.preventDefault()}},true));
+/* body.ov — открыто окно: тяжёлые фильтры под ним отключаются (style.css), чтобы размытие подложки не мигало и не грело */
+new MutationObserver(()=>document.body.classList.toggle('ov',['mn','ts','rf','ip'].some(id=>{const e=document.getElementById(id);return e&&!e.hidden}))).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
 Debug.hook=on=>on?Nav.open('dbg',()=>Debug.hide()):Nav.shut('dbg');
 /* заставка: реальная очередь задач. Boot.task(promise) — для загрузки сэмплов */
 const Boot={n:0,d:0,t0:Date.now(),off:0,
  task(p){this.n++;Promise.resolve(p).catch(e=>console.error('boot',e)).then(()=>{this.d++;this.fin()})},
- fin(){const u=$('bu');if(u)u.style.width=this.d/Math.max(1,this.n)*100+'%';if(this.d>=this.n)setTimeout(()=>this.hide(),Math.max(0,1200-(Date.now()-this.t0)))},
- hide(){if(this.off)return;this.off=1;const b=$('boot');if(!b)return;b.classList.add('off');setTimeout(()=>b.remove(),800)}};
+ fin(){const u=$('bu');if(u)u.style.width=this.d/Math.max(1,this.n)*100+'%';if(this.d>=this.n)setTimeout(()=>this.hide('задачи'),Math.max(0,1200-(Date.now()-this.t0)))},
+ hide(r){if(this.off)return;this.off=1;console.log('boot: скрыта ('+(r||'?')+') через '+(Date.now()-this.t0)+' мс, '+document.readyState);document.body.classList.add('rdy');const b=$('boot');if(!b)return;b.classList.add('off');setTimeout(()=>b.remove(),800)}};
 /* rAF не приходит, пока страница не отрисована (запуск в горизонтали, PWA) — страхуем таймером */
 Boot.task(new Promise(r=>{requestAnimationFrame(r);setTimeout(r,400)}));
 Boot.task(new Promise(r=>{document.readyState=='complete'?r():addEventListener('load',r,{once:true});setTimeout(r,2500)})); /* ждём полной загрузки страницы */
-setTimeout(()=>Boot.hide(),6000); /* жёсткий предел; при загрузке больших сэмплов увеличить */
-['resize','orientationchange','visibilitychange'].forEach(e=>addEventListener(e,()=>{if(Date.now()-Boot.t0>1500)Boot.hide()}));
+setTimeout(()=>Boot.hide('предел 6 с'),6000); /* жёсткий предел; при загрузке больших сэмплов увеличить */
+/* диагностика мигания заставки: что происходило до её скрытия (смотреть в «Журнал ошибок») */
+try{const n=(performance.getEntriesByType('navigation')[0]||{}).type,c=+(sessionStorage.getItem('chb-loads')||0)+1;sessionStorage.setItem('chb-loads',c);console.log('boot: старт, nav='+n+', загрузка №'+c+' за сессию, '+document.readyState)}catch(e){}
+['pagehide','pageshow','visibilitychange','resize','orientationchange'].forEach(e=>addEventListener(e,()=>{if(!Boot.off)console.log('boot: событие '+e+' +'+(Date.now()-Boot.t0)+' мс')}));
+['resize','orientationchange','visibilitychange'].forEach(e=>addEventListener(e,()=>{if(Date.now()-Boot.t0>1500)Boot.hide(e)}));

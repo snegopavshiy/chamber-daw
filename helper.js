@@ -14,7 +14,7 @@ const Helper=(()=>{
  function build(){hp.innerHTML='';vis().forEach(t=>{const b=document.createElement('button');b.title=t.label||t.id;b.innerHTML=svg(t.icon||'');b.classList.toggle('on',!!(t.on&&t.on()));b.onclick=()=>{close();try{t.run()}catch(e){console.error(e)}};hp.appendChild(b)})}
  function open(){build();if(!hp.children.length){toast('Инструменты помощника — в редакторе');return}hp.classList.add('open');clearTimeout(shut);shut=setTimeout(close,6000)}
  function close(){hp.classList.remove('open');clearTimeout(shut)}
- function wake(){fp.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>{if(!hp.classList.contains('open'))fp.classList.add('idle')},IDLE)}
+ function wake(){fp.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>{if(!hp.classList.contains('open')&&!document.body.classList.contains('ov'))fp.classList.add('idle')},IDLE)}
  fp.addEventListener('pointerdown',()=>{wake();clearTimeout(hold);hold=setTimeout(()=>{hold=0;swal=1;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}open()},HOLD)});
  ['pointerup','pointercancel','pointerleave'].forEach(t=>fp.addEventListener(t,()=>{clearTimeout(hold);if(swal)setTimeout(()=>{swal=0},350)}));
  fp.addEventListener('contextmenu',e=>e.preventDefault());

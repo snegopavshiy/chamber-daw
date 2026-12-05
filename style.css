@@ -322,3 +322,16 @@ body.eco *, body.eco *::before, body.eco *::after { animation: none !important; 
 body.eco .cp:before { display: none; }
 body.eco .cn canvas, body.eco .cp canvas { filter: none; }
 body.eco #mn, body.eco #ts, body.eco #rf, body.eco #ip { background: rgba(0,0,0,.82); }
+
+/* ---- 0.5.3.7: заставка без «просвета», открытое окно = лёгкая сцена под ним, подписи клипов, мелкая вёрстка ---- */
+@keyframes appv { to { visibility: visible; } }
+#app { visibility: hidden; animation: appv 0s 10s forwards; } /* приложение не рисуется под заставкой; запасной показ через 10 с, как у #boot */
+body.rdy #app { visibility: visible; }
+body.ov .cp:before { display: none; }
+body.ov .cn canvas, body.ov .cp canvas { filter: none; }
+body.ov .row { -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.ov #fp { transition: none; }
+.cp i { max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card label { gap: 12px; }
+.card label select { max-width: 58%; }
+.card details:not([open]) { padding-bottom: 0; }
