@@ -15,9 +15,14 @@ const allN=T=>{const r=[];T.clips.forEach(c=>c.notes.forEach(n=>{if(n.s<c.l)r.pu
 const proj=()=>{const{bpm,bars,num,len,grid,rev,zx,zy,cur,tracks,loop,metro,hT,hP,tz,ph,kr,ks}=S;return{bpm,bars,num,len,grid,rev,zx,zy,cur,tracks,loop,metro,hT,hP,tz,ph,kr,ks}};
 function save(){try{localStorage.setItem('chamberdaw2',JSON.stringify(proj()))}catch(e){}}
 let hist=[],fut=[],sel=new Set();
+/* Глубина отмены: на устройстве, не в проекте (ключ chamberdaw-hist). 5–20, по умолчанию 20. */
+const HIST=(()=>{const d={n:20};try{const v=+localStorage.getItem('chamberdaw-hist');if(v>=5&&v<=20)d.n=v|0}catch(e){}return d})();
+function histLimit(v){HIST.n=cl(Math.round(+v)||20,5,20);try{localStorage.setItem('chamberdaw-hist',HIST.n)}catch(e){}hist.splice(0,Math.max(0,hist.length-HIST.n));fut.splice(0,Math.max(0,fut.length-HIST.n))}
 const sn=()=>JSON.stringify({t:S.tracks,b:S.bars,n:S.num,p:S.bpm,c:S.cur});
 function rs(s){const d=JSON.parse(s);S.tracks=d.t;S.bars=d.b;S.num=d.n;S.bpm=d.p;S.cur=Math.min(d.c,d.t.length-1);sel.clear()}
-function snap(){hist.push(sn());if(hist.length>60)hist.shift();fut=[]}
+function snap(){hist.push(sn());while(hist.length>HIST.n)hist.shift();fut=[]}
+function undo(){if(!hist.length)return false;fut.push(sn());while(fut.length>HIST.n)fut.shift();rs(hist.pop());return true}
+function redo(){if(!fut.length)return false;hist.push(sn());while(hist.length>HIST.n)hist.shift();rs(fut.pop());return true}
 function fit(){S.tracks.forEach(T=>{T.clips=T.clips.filter(c=>c.s<LN());T.clips.forEach(c=>{c.l=Math.min(c.l,LN()-c.s);c.notes=c.notes.filter(n=>n.s<c.l)})});sel.clear()}
 
 
