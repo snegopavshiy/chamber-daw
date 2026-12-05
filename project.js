@@ -1,6 +1,9 @@
 /* project.js — модель проекта: состояние S, дорожки/клипы/ноты, автосохранение, история (отмена/повтор). Не знает про звук и экран. Движок читает S: bpm,num,bars,rev,loop,metro,ph,tracks[{inst,vol,pan,mute,solo,fx,clips}]. */
 /* ИДЕЯ: надёжность прежде всего — автосохранение, отмена/повтор. TODO: поле version и миграции формата проекта. */
-const COL=['#8fb8ff','#ffb089','#8fe0c0','#e8cf7a','#c4a6ff','#ff9ec0','#7fd6e6','#b8bfcc'];
+/* COL — цвета дорожек по умолчанию («благородное дерево»). PAL — заготовки в окне дорожки (T.col — свой цвет, перекрывает COL[ci]); tc(T) — итоговый цвет */
+const COL=['#d9a066','#c1783f','#e2c18d','#a8643a','#b5835a','#d08a5c','#8c5a3c','#c9a27a'];
+const PAL={wood:{n:'Дерево',c:COL.slice()},titan:{n:'Титан',c:['#94a3b8','#64748b','#475569','#334155','#1e293b','#0f172a','#cbd5e1','#475569']},pastel:{n:'Пастель',c:['#8fb8ff','#ffb089','#8fe0c0','#e8cf7a','#c4a6ff','#ff9ec0','#7fd6e6','#b8bfcc']}};
+const tc=T=>T.col||COL[T.ci%COL.length];
 const mkT=(n,inst,i,notes)=>({n,inst,mute:false,solo:false,vol:.8,pan:0,ci:i%COL.length,fx:[],clips:notes?[{id:1,s:0,l:64,notes}]:[]});
 let S={lr:null,hT:false,hP:false,tz:120,ph:0,bpm:90,bars:4,num:4,len:4,grid:1,mode:'draw',cur:0,loop:true,metro:false,rev:.3,zx:30,zy:22,tracks:[
  mkT('Скрипка','strings',0,[{p:74,s:0,l:4},{p:77,s:4,l:4},{p:81,s:8,l:4},{p:79,s:12,l:2},{p:77,s:14,l:2},{p:76,s:16,l:8},{p:74,s:24,l:8}]),
@@ -18,7 +21,7 @@ function cleanProj(d){
  o.loop=d.loop!==false;o.metro=!!d.metro;o.hT=!!d.hT;o.hP=!!d.hP;
  let end=0;
  o.tracks=d.tracks.slice(0,12).map((T,i)=>{T=T||{};
-  const t={n:String(T.n==null?'Дорожка':T.n).slice(0,14),inst:INST[T.inst]?T.inst:'piano',mute:!!T.mute,solo:!!T.solo,vol:n(T.vol,0,1,.8),pan:n(T.pan,-1,1,0),ci:Math.round(n(T.ci,0,COL.length-1,i%COL.length)),
+  const t={n:String(T.n==null?'Дорожка':T.n).slice(0,14),inst:INST[T.inst]?T.inst:'piano',mute:!!T.mute,solo:!!T.solo,vol:n(T.vol,0,1,.8),pan:n(T.pan,-1,1,0),ci:Math.round(n(T.ci,0,COL.length-1,i%COL.length)),col:/^#[0-9a-f]{6}$/i.test(T.col)?T.col:undefined,
    fx:(Array.isArray(T.fx)?T.fx:[]).filter(x=>x&&FX[x.t]).slice(0,12).map(x=>({t:x.t,v:n(x.v,0,1,.4)}))};
   const src=Array.isArray(T.clips)?T.clips:[{id:1,s:0,l:o.bars*spb,notes:T.notes}],seen=new Set();
   t.clips=src.slice(0,200).filter(c=>c).map(c=>{let k=c.id;if(k==null||seen.has(String(k)))k=id();seen.add(String(k));
@@ -40,10 +43,10 @@ const allN=T=>{const r=[];T.clips.forEach(c=>c.notes.forEach(n=>{if(n.s<c.l)r.pu
 const proj=()=>{const{bpm,bars,num,len,grid,rev,zx,zy,cur,tracks,loop,metro,hT,hP,tz,ph,kr,ks,lr}=S;return{bpm,bars,num,len,grid,rev,zx,zy,cur,tracks,loop,metro,hT,hP,tz,ph,kr,ks,lr}};
 function save(){try{localStorage.setItem('chamberdaw2',JSON.stringify(proj()))}catch(e){}}
 let hist=[],fut=[],sel=new Set();
-/* слепок истории: дорожки + общие параметры (реверб, тональность, длина новой ноты); участок S.lr в историю не входит */
-const sn=()=>JSON.stringify({t:S.tracks,b:S.bars,n:S.num,p:S.bpm,c:S.cur,r:S.rev,k:S.kr,s:S.ks,l:S.len});
+/* слепок истории: дорожки + общие параметры (реверб, тональность, длина новой ноты, участок lr). Перед любым изменением S.lr вызывать snap() */
+const sn=()=>JSON.stringify({t:S.tracks,b:S.bars,n:S.num,p:S.bpm,c:S.cur,r:S.rev,k:S.kr,s:S.ks,l:S.len,z:S.lr});
 function clampLR(){if(S.lr&&S.lr[1]>LN())S.lr=LN()-S.lr[0]>=4?[S.lr[0],LN()]:null}
-function rs(s){const d=JSON.parse(s);S.tracks=d.t;S.bars=d.b;S.num=d.n;S.bpm=d.p;S.cur=Math.min(d.c,d.t.length-1);if(d.r!=null)S.rev=d.r;if(d.k!=null)S.kr=d.k;if(d.s!=null)S.ks=d.s;if(d.l!=null)S.len=d.l;clampLR();sel.clear()}
+function rs(s){const d=JSON.parse(s);S.tracks=d.t;S.bars=d.b;S.num=d.n;S.bpm=d.p;S.cur=Math.min(d.c,d.t.length-1);if(d.r!=null)S.rev=d.r;if(d.k!=null)S.kr=d.k;if(d.s!=null)S.ks=d.s;if(d.l!=null)S.len=d.l;if('z' in d)S.lr=d.z;clampLR();sel.clear()}
 function snap(){hist.push(sn());if(hist.length>60)hist.shift();fut=[]}
 /* snapG(ключ): для слайдеров — один слепок на жест (пауза >1.5 с или другой ключ = новый) */
 let sgT=0,sgK='';function snapG(k){const t=Date.now();if(k!=sgK||t-sgT>1500)snap();sgK=k;sgT=t}

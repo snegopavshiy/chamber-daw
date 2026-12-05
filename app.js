@@ -2,20 +2,9 @@
 /* ИДЕЯ: Chamber/DAW — мобильная DAW с хорошими звуками; интерфейс мягкий и практичный, «фишки» через настройки. Анализатор — позже (заглушка в #nav). TODO: SW=S.zx после объявления let SW. */
 const MAX=84,MIN=36,N=MAX-MIN+1,KW=46;let SW=cl(+S.zx||30,8,100),RH=cl(+S.zy||22,12,48);
 
-/* === ДОБАВЛЕНО ДЛЯ ТЕМЫ "ТИТАН" === */
-// Холодная графитовая палитра (Slate/Steel). 
-// Дорожки будут различаться по яркости, но оставаться в единой гамме.
-const TITANIUM_COLORS = ['#94a3b8', '#64748b', '#475569', '#334155', '#1e293b', '#0f172a', '#cbd5e1', '#475569'];
-if (typeof COL !== 'undefined') {
-  for (let i = 0; i < Math.min(COL.length, TITANIUM_COLORS.length); i++) {
-    COL[i] = TITANIUM_COLORS[i];
-  }
-} else {
-  window.COL = TITANIUM_COLORS;
-}
-/* =================================== */
+/* Палитры дорожек: COL/PAL/tc — в project.js (по умолчанию «дерево»; «Титан» и «Пастель» — заготовки в окне дорожки) */
 /* Настройки интерфейса на устройстве (не в проекте): fl — плавающая кнопка Play/Stop, cd — спрашивать при удалении дорожки */
-const UI=(()=>{const d={fl:0,cd:1};try{return Object.assign(d,JSON.parse(localStorage.getItem('chamberdaw-ui')||'{}'))}catch(e){return d}})(),uiSave=()=>{try{localStorage.setItem('chamberdaw-ui',JSON.stringify(UI))}catch(e){}};
+const UI=(()=>{const d={fl:0,cd:1,kn:0};try{return Object.assign(d,JSON.parse(localStorage.getItem('chamberdaw-ui')||'{}'))}catch(e){return d}})(),uiSave=()=>{try{localStorage.setItem('chamberdaw-ui',JSON.stringify(UI))}catch(e){}};
 
 
 /* ---------- drawing ---------- */
@@ -23,7 +12,7 @@ const G=$('G'),K=$('K'),dpr=Math.min(window.devicePixelRatio||1,2);
 /* размер меняем только при необходимости (переприсвоение width каждый кадр пересоздавало большой буфер); очистка — вручную */
 function size(c,w,h){const e=Math.min(dpr,Math.sqrt(1.4e7/(w*h))),pw=Math.floor(w*e),ph=Math.floor(h*e);if(c.width!=pw||c.height!=ph){c.width=pw;c.height=ph}c.style.width=w+'px';c.style.height=h+'px';const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.globalAlpha=1;x.setLineDash([]);x.setTransform(c.width/w,0,0,c.height/h,0,0);return x}
 function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)}
-const BLK=[1,3,6,8,10];let drag=null;
+const BLK=[1,3,6,8,10],LAT=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];let drag=null;
 function draw(){
  if(S.view!='roll'||!cc())return;const K0=cc().s;
  const cs=getComputedStyle(document.documentElement),v=n=>cs.getPropertyValue(n).trim();
@@ -36,21 +25,22 @@ function draw(){
   k.fillStyle=b?v('--keyb'):v('--key');k.fillRect(0,r*RH,b?KW*.62:KW,RH);
   k.fillStyle=v('--line');k.fillRect(0,(r+1)*RH-1,KW,.5);
   if(sc&&on){k.fillStyle=v('--acc');k.beginPath();k.arc(KW-8,r*RH+RH/2,tn==0?3.5:2,0,7);k.fill()}
-  if(p%12==0){k.fillStyle=v('--mut');k.font='10px system-ui';k.fillText('C'+(Math.floor(p/12)-1),KW-22,(r+1)*RH-6)}}
+  if(UI.kn){k.fillStyle=p%12==0?v('--tx'):v('--mut');k.font='9px system-ui';k.textAlign='right';k.fillText(LAT[p%12]+(Math.floor(p/12)-1),KW-13,r*RH+RH/2+3);k.textAlign='left'}
+  else if(p%12==0){k.fillStyle=v('--mut');k.font='10px system-ui';k.fillText('C'+(Math.floor(p/12)-1),KW-22,(r+1)*RH-6)}}
  k.fillStyle=v('--line');k.fillRect(KW-1,0,1,H);
  const bs=SPB();
  for(let s=0;s<=W/SW;s+=S.grid||1){c.fillStyle=v('--line');c.globalAlpha=s%bs==0?1:s%4==0?.7:.3;c.fillRect(s*SW,0,s%bs==0?2:1,H)}
  c.globalAlpha=1;c.fillStyle='rgba(0,0,0,.3)';c.fillRect(CL()*SW,0,W-CL()*SW,H);c.fillStyle=v('--acc');c.fillRect(CL()*SW-1,0,2,H);c.fillStyle=v('--mut');c.font='10px system-ui';
  for(let b=0;b<W/SW/bs;b++)c.fillText(b+1+K0/bs,b*bs*SW+5,11);
- S.tracks.forEach((T,i)=>{if(i==S.cur||!act(T))return;c.globalAlpha=.28;c.fillStyle=COL[T.ci];
+ S.tracks.forEach((T,i)=>{if(i==S.cur||!act(T))return;c.globalAlpha=Math.max(.1,.36-.07*Math.abs(i-S.cur));c.fillStyle=tc(T);
   allN(T).forEach(a=>{const n={p:a.p,s:a.s-K0,l:a.l};if(n.s+n.l<=0||n.s>=CL())return;rr(c,n.s*SW+1,(MAX-n.p)*RH+2,n.l*SW-2,RH-4,4);c.fill()})});
- c.globalAlpha=1;c.fillStyle=COL[tr().ci];c.lineWidth=1;
+ c.globalAlpha=1;c.fillStyle=tc(tr());c.lineWidth=1;
  cc().notes.forEach(n=>{const s=sel.has(n);c.strokeStyle=s?v('--tx'):'rgba(0,0,0,.45)';c.lineWidth=s?2:1;rr(c,n.s*SW+1,(MAX-n.p)*RH+2,n.l*SW-2,RH-4,4);c.fill();c.stroke()}); /* Заменили #fff на v('--tx') */
  if(drag&&drag.t=='box'&&drag.b){const a=drag.a,b=drag.b;c.strokeStyle=v('--acc');c.lineWidth=2;c.setLineDash([6,4]);c.strokeRect(Math.min(a.x,b.x)*SW,Math.min(a.y,b.y)*RH,Math.abs(a.x-b.x)*SW,Math.abs(a.y-b.y)*RH);c.setLineDash([])}
 }
 function tabs(){
  const t=$('tabs');t.innerHTML='';
- S.tracks.forEach((T,i)=>{const b=document.createElement('button');b.style.setProperty('--c',COL[T.ci]);
+ S.tracks.forEach((T,i)=>{const b=document.createElement('button');b.style.setProperty('--c',tc(T));
   b.className=(i==S.cur?'on ':'')+(act(T)?'':'mt');const ic=document.createElement('i');b.appendChild(ic);b.appendChild(document.createTextNode(T.n.slice(0,8)));
   b.onclick=()=>{S.cur=i;sel.clear();ui();draw();save()};t.appendChild(b)});
  const a=document.createElement('button');a.textContent='＋';a.onclick=addT;t.appendChild(a);
@@ -58,7 +48,7 @@ function tabs(){
 function ui(){
  const T=tr();
  $('bv').value=S.bpm;$('nu').value=S.num;$('bs').textContent=S.bars;
- const k0=cc();$('lc').classList.toggle('on',!!(S.lr&&k0&&S.lr[0]==k0.s&&S.lr[1]==k0.s+k0.l));$('vf').checked=!!UI.fl;$('cd').checked=!!UI.cd;document.body.classList.toggle('fl',!!UI.fl);
+ const k0=cc();$('lc').classList.toggle('on',!!(S.lr&&k0&&S.lr[0]==k0.s&&S.lr[1]==k0.s+k0.l));$('vf').checked=!!UI.fl;$('kb').classList.toggle('on',!!UI.kn);$('cd').checked=!!UI.cd;document.body.classList.toggle('fl',!!UI.fl);
  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==S.mode));
  $('ln').value=S.len;$('gr').value=S.grid;$('kr').value=S.kr|0;$('ks').value=S.ks||'none';$('lp').classList.toggle('on',S.loop);$('lr').classList.toggle('on',!!S.lr);$('me').classList.toggle('on',S.metro);
  document.body.classList.toggle('hT',!!S.hT);document.body.classList.toggle('hP',!!S.hP);$('vt').checked=!S.hT;$('vp').checked=!S.hP;
@@ -138,8 +128,8 @@ $('pl').onclick=()=>playing?stop():play();
 $('rw').onclick=()=>{stop();S.ph=0;$('sc').scrollLeft=0;$('tv').scrollLeft=0;placePH();save()};
 $('lp').onclick=()=>{S.loop=!S.loop;chg()};
 $('me').onclick=()=>{S.metro=!S.metro;chg()};
-$('lc').onclick=()=>{const k=cc();if(!k)return;stop();S.lr=S.lr&&S.lr[0]==k.s&&S.lr[1]==k.s+k.l?null:[k.s,k.s+k.l];chg();toast(S.lr?'Клип зациклен':'Участок снят')};
-$('lr').onclick=()=>{if(S.lr){S.lr=null;stop();chg();toast('Участок снят')}else if(S.view=='roll'&&cc()){stop();S.lr=[cc().s,cc().s+cc().l];chg();toast('Клип зациклен')}else toast('Участок: проведите по линейке таймлайна или «Зациклить клип»')};
+$('lc').onclick=()=>{const k=cc();if(!k)return;stop();snap();S.lr=S.lr&&S.lr[0]==k.s&&S.lr[1]==k.s+k.l?null:[k.s,k.s+k.l];chg();toast(S.lr?'Клип зациклен':'Участок снят')};
+$('lr').onclick=()=>{if(S.lr){snap();S.lr=null;stop();chg();toast('Участок снят')}else if(S.view=='roll'&&cc()){stop();snap();S.lr=[cc().s,cc().s+cc().l];chg();toast('Клип зациклен')}else toast('Участок: проведите по линейке таймлайна или «Зациклить клип»')};
 $('bv').onchange=e=>{stop();S.bpm=cl(+e.target.value||90,40,220);chg()};
 $('nu').onchange=e=>{snap();stop();S.num=+e.target.value;fit();chg()};
 $('un').onclick=()=>{if(hist.length){fut.push(sn());rs(hist.pop());stop();mix();chg()}};
@@ -156,7 +146,7 @@ function dup(){if(!sel.size)return;const c=cc(),a=[...sel],s0=Math.min(...a.map(
 function del(){snap();cc().notes=cc().notes.filter(n=>!sel.has(n));sel.clear()}
 function qz(){snap();const g=S.grid,a=sel.size?[...sel]:cc().notes;a.forEach(n=>{n.s=cl(Math.round(n.s/g)*g,0,CL()-g);n.l=cl(Math.round(n.l/g)*g||g,g,CL()-n.s)})}
 function menu(x,y){
- const it=[['Выделить всё',()=>{sel=new Set(cc().notes)}],['Выделить рамкой',()=>{S.mode='sel'}],['Зациклить клип',()=>{const k=cc();stop();S.lr=[k.s,k.s+k.l]}]];
+ const it=[['Выделить всё',()=>{sel=new Set(cc().notes)}],['Выделить рамкой',()=>{S.mode='sel'}],['Зациклить клип',()=>{const k=cc();stop();snap();S.lr=[k.s,k.s+k.l]}]];
  if(sel.size)it.push(['Копировать вправо',dup],['Квантовать к сетке',qz],['Удалить выделенное',del],['Снять выделение',()=>sel.clear()]);
  else it.push(['Квантовать все ноты',qz]);
  showMenu(x,y,it)}
@@ -202,7 +192,7 @@ function placeRG(){const g=document.getElementById('tg');if(!g)return;let r=g.qu
  r.style.left=HW+a+'px';r.style.width=w+'px';b.style.left=a+'px';b.style.width=w+'px'}
 /* nw=1 — дорожка ещё не настроена: окно покажет выбор инструмента, при закрытии флаг снимается */
 function addT(){if(S.tracks.length>=12)return;snap();stop();const T=mkT('Дорожка '+(S.tracks.length+1),'strings',S.tracks.length);T.nw=1;S.tracks.push(T);S.cur=S.tracks.length-1;sel.clear();chg();sheet(S.cur)}
-function clipDraw(cv,T,c,px){const w=Math.max(1,c.l*px),h=LH-8,x=size(cv,w,h);if(!c.notes.length)return;let a=999,z=0;c.notes.forEach(n=>{a=Math.min(a,n.p);z=Math.max(z,n.p)});const r=Math.max(10,z-a+1);x.fillStyle=COL[T.ci];c.notes.forEach(n=>{if(n.s<c.l)x.fillRect(n.s*px,16+(z-n.p)/r*(h-24),Math.max(2,Math.min(n.l,c.l-n.s)*px-1),Math.max(2,(h-24)/r))})}
+function clipDraw(cv,T,c,px){const w=Math.max(1,c.l*px),h=LH-8,x=size(cv,w,h);if(!c.notes.length)return;let a=999,z=0;c.notes.forEach(n=>{a=Math.min(a,n.p);z=Math.max(z,n.p)});const r=Math.max(10,z-a+1);x.fillStyle=tc(T);c.notes.forEach(n=>{if(n.s<c.l)x.fillRect(n.s*px,16+(z-n.p)/r*(h-24),Math.max(2,Math.min(n.l,c.l-n.s)*px-1),Math.max(2,(h-24)/r))})}
 function renderTL(){
  const t=$('tv'),px=SPx(),W=LN()*px+70+(t.clientWidth||0),sl=t.scrollLeft,st=t.scrollTop,g=document.createElement('div'),E=(c,h)=>{const d=document.createElement('div');d.className=c;if(h)d.innerHTML=h;return d};
  g.id='tg';g.style.gridTemplateColumns=`${HW}px ${W}px`;
@@ -212,10 +202,10 @@ function renderTL(){
  const ab=document.createElement('button');ab.textContent='＋';ab.style.left=LN()*px+8+'px';ab.onclick=()=>{if(S.bars<32){stop();S.bars++;chg()}};ru.appendChild(ab);
  g.append(rc,ru);
  S.tracks.forEach((T,i)=>{
-  const h=E('hd'+(i==S.cur?' cur':''),'<b></b><span><button>M</button><button>S</button></span>');h.dataset.i=i;h.style.setProperty('--c',COL[T.ci]);h.firstChild.textContent=T.n;
+  const h=E('hd'+(i==S.cur?' cur':''),'<b></b><span><button>M</button><button>S</button></span>');h.dataset.i=i;h.style.setProperty('--c',tc(T));h.firstChild.textContent=T.n;
   const[bm,bs]=h.querySelectorAll('button');bm.className=T.mute?'on':'';bs.className=T.solo?'on':'';
   bm.onclick=()=>{T.mute=!T.mute;mix();chg()};bs.onclick=()=>{T.solo=!T.solo;mix();chg()};
-  const l=E('ln'+(act(T)?'':' mt'));l.dataset.i=i;l.style.setProperty('--c',COL[T.ci]);l.insertAdjacentHTML('beforeend','<s class="pe" style="left:'+LN()*px+'px"></s>');
+  const l=E('ln'+(act(T)?'':' mt'));l.dataset.i=i;l.style.setProperty('--c',tc(T));l.insertAdjacentHTML('beforeend','<s class="pe" style="left:'+LN()*px+'px"></s>');
   l.style.cssText+=`;width:${W}px;background-image:linear-gradient(90deg,var(--line) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:${S.tz}px 100%,${S.tz/S.num}px 100%`;
   T.clips.forEach(c=>{const e=E('cp','<i></i>');e.dataset.c=c.id;e.firstChild.textContent=T.n;e.style.left=c.s*px+'px';e.style.width=c.l*px+'px';const cv=document.createElement('canvas');e.appendChild(cv);clipDraw(cv,T,c,px);l.appendChild(e)});
   g.append(h,l)});
@@ -226,7 +216,7 @@ function renderTL(){
 }
 let tg=null,rgd=null,hdg=null;const xs=x=>cl(Math.round((x-document.getElementById('tg').getBoundingClientRect().left-HW)/SPx()/4)*4,0,LN());
 const cmenu=(x,y,ti,c)=>showMenu(x,y,[['Открыть в редакторе',()=>{S.cur=ti;S.cc=c.id;go('roll')}],
- ['Зациклить клип',()=>{stop();S.lr=[c.s,c.s+c.l]}],
+ ['Зациклить клип',()=>{stop();snap();S.lr=[c.s,c.s+c.l]}],
  ['Дублировать',()=>{if(c.s+c.l*2>32*SPB())return;snap();S.tracks[ti].clips.push({id:uid(),s:c.s+c.l,l:c.l,notes:JSON.parse(JSON.stringify(c.notes))});while(c.s+c.l*2>LN())S.bars++}],
  ['Удалить клип',()=>{snap();const T=S.tracks[ti];T.clips=T.clips.filter(k=>k!=c)}]]);
 const emenu=(x,y,ti,s)=>showMenu(x,y,[1,2,4].map(n=>['Новый клип · '+n+' т.',()=>{if(s+n*SPB()>32*SPB())return;snap();S.tracks[ti].clips.push({id:uid(),s,l:n*SPB(),notes:[]});while(s+n*SPB()>LN())S.bars++}]));
@@ -241,7 +231,7 @@ $('tv').onpointerdown=e=>{
  else{const s=Math.max(0,Math.floor((x-ln.getBoundingClientRect().left)/SPx()/SPB())*SPB());tg={ti,empty:1,x,y,t:setTimeout(()=>{tg=null;emenu(x,y,ti,s)},650)}}
 };
 $('tv').onpointermove=e=>{
- if(rgd){if(!rgd.mv&&Math.abs(e.clientX-rgd.x)<10)return;rgd.mv=1;const b=xs(e.clientX);let x1=Math.min(rgd.a,b),x2=Math.max(rgd.a,b);
+ if(rgd){if(!rgd.mv&&Math.abs(e.clientX-rgd.x)<10)return;if(!rgd.mv)snap();rgd.mv=1;const b=xs(e.clientX);let x1=Math.min(rgd.a,b),x2=Math.max(rgd.a,b);
   if(x2-x1<4){if(x1+4<=LN())x2=x1+4;else x1=x2-4}
   stop();S.lr=[x1,x2];placeRG();return}
  if(hdg&&Math.hypot(e.clientX-hdg.x,e.clientY-hdg.y)>10)hdg=null;
@@ -267,11 +257,15 @@ const tvUp=(e,cx)=>{
 $('tv').onpointerup=e=>tvUp(e,0);$('tv').onpointercancel=e=>tvUp(e,1);
 let tsT=null;
 function sheet(i){
- const T=S.tracks[i],h=$('ts'),c=h.firstChild,q=x=>c.querySelector(x);if(h.hidden)h._t=Date.now();h.hidden=false;tsT=T;c.style.setProperty('--c',COL[T.ci]);
- c.innerHTML=`<div class="th"><button class="dot"></button><input type="text" maxlength="14"></div><div class="tf"><select class="in"></select></div><div class="tf">${LB('Громкость','v')}${LB('Пан','p')}</div><button class="d dng">Удалить дорожку</button><button class="x">Закрыть</button>`;
+ const T=S.tracks[i],h=$('ts'),c=h.firstChild,q=x=>c.querySelector(x);if(h.hidden)h._t=Date.now();h.hidden=false;tsT=T;c.style.setProperty('--c',tc(T));
+ c.innerHTML=`<div class="th"><button class="dot"></button><input type="text" maxlength="14"></div><div class="sw"></div><div class="tf"><select class="in"></select></div><div class="tf">${LB('Громкость','v')}${LB('Пан','p')}</div><button class="d dng">Удалить дорожку</button><button class="x">Закрыть</button>`;
  q('input[type=text]').value=T.n;q('.v').value=T.vol*100;q('.p').value=T.pan*100;
  const ins=q('.in');if(ins){ins.innerHTML=Object.keys(INST).map(k=>`<option value="${k}"${k==T.inst?' selected':''}>${INST[k].n}</option>`).join('');ins.onchange=e=>{T.inst=e.target.value;save()}}
- q('.dot').onclick=()=>{T.ci=(T.ci+1)%COL.length;save();sheet(i)};
+ const sw=q('.sw'),pick=h=>{snap();T.col=h;save();ui();sheet(i)};
+ Object.keys(PAL).forEach(k=>{const r=document.createElement('div');r.className='sr';const l=document.createElement('i');l.textContent=PAL[k].n;r.appendChild(l);
+  PAL[k].c.forEach(h=>{const b=document.createElement('button');b.className='sc'+(tc(T).toLowerCase()==h?' sel':'');b.style.background=h;b.onclick=()=>pick(h);r.appendChild(b)});sw.appendChild(r)});
+ const cr=document.createElement('div');cr.className='sr';cr.innerHTML='<i>Свой цвет</i><input type="color">';const ci=cr.querySelector('input');ci.value=tc(T);ci.onchange=e=>pick(e.target.value);sw.appendChild(cr);
+ q('.dot').onclick=()=>{T.ci=(T.ci+1)%COL.length;delete T.col;save();ui();sheet(i)};
  q('input[type=text]').oninput=e=>{T.n=e.target.value;save()};
  q('.d').onclick=()=>{if(S.tracks.length<2)return toast('Нужна хотя бы одна дорожка');
   const run=()=>{snap();stop();S.tracks.splice(i,1);S.cur=Math.min(S.cur,S.tracks.length-1);tsT=null;h.hidden=true;chg()};
@@ -320,6 +314,7 @@ $('dg').onclick=()=>{$('mn').hidden=true;Debug.open()};
 $('tt').onclick=()=>{console.error('тестовая ошибка из настроек');$('mn').hidden=true;Debug.open()};
 $('vf').onchange=e=>{UI.fl=e.target.checked?1:0;uiSave();ui()};$('cd').onchange=e=>{UI.cd=e.target.checked?1:0;uiSave()};
 $('fp').onclick=()=>playing?stop():play();
+$('kb').onclick=()=>{UI.kn=UI.kn?0:1;uiSave();ui();draw()};
 $('rs').onclick=()=>{audioApply();ensure();$('ai').textContent=audioInfo();toast('Звук перезапущен')};
 self.__dbgState=()=>({view:S.view,tracks:S.tracks.length,bars:S.bars,bpm:S.bpm,cur:S.cur,playing});
 
@@ -362,7 +357,7 @@ document.querySelectorAll('#nav [data-v]').forEach(b=>b.onclick=()=>{const v=b.d
 function renderMX(){
  const t=$('mx');t.innerHTML='';
  S.tracks.forEach(T=>{
-  const r=document.createElement('div');r.className='mr';r.style.setProperty('--c',COL[T.ci]);
+  const r=document.createElement('div');r.className='mr';r.style.setProperty('--c',tc(T));
   r.innerHTML='<b></b><button class="m">M</button><button class="s">S</button><label class="lb a">Гр<input class="v" type="range" min="0" max="100"></label><label class="lb c">Пан<input class="p" type="range" min="-100" max="100"></label>';
   const q=x=>r.querySelector(x);q('b').textContent=T.n;q('.v').value=T.vol*100;q('.p').value=T.pan*100;
   q('.m').className='m'+(T.mute?' on':'');q('.s').className='s'+(T.solo?' on':'');
