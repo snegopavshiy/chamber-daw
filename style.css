@@ -339,3 +339,7 @@ body.ov #fp { transition: none; }
 /* 0.5.3.8: повторная загрузка сразу после первой — без второй заставки (см. скрипт в index.html) */
 html.nosplash #boot { display: none; }
 html.nosplash #app { visibility: visible; }
+
+/* 0.5.3.9: щель между заголовками дорожек, через которую просвечивал плейхед: строка сетки = 64 + 1 (рамка .ln), заголовок был 64; пустые .gh были полупрозрачными */
+.hd, .gh { height: 65px; }
+.gh { opacity: 1; background: #151820; }
