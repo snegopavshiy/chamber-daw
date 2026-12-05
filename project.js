@@ -8,7 +8,8 @@ let S={hT:false,hP:false,tz:120,ph:0,bpm:90,bars:4,num:4,len:4,grid:1,mode:'draw
  mkT('Флейта','flute',2),mkT('Фортепиано','piano',3)]};
 try{const d=JSON.parse(localStorage.getItem('chamberdaw2')||'null');if(d&&Array.isArray(d.tracks)&&d.tracks.length)S=Object.assign(S,d)}catch(e){}
 S.mode='draw';S.view='tracks';S.tracks.forEach(T=>{T.fx=T.fx||[];if(!T.clips){T.clips=[{id:1,s:0,l:S.bars*S.num*4,notes:T.notes||[]}];delete T.notes}});SW=S.zx;RH=S.zy;
-const $=id=>document.getElementById(id),tr=()=>S.tracks[S.cur],SPB=()=>S.num*4,LN=()=>S.bars*SPB(),cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+/* $(id): если элемента нет в разметке — предупреждение в журнал и пустая заглушка (запись свойств/вызовы безопасны), чтобы одна лишняя привязка не роняла весь app.js */
+const $=id=>document.getElementById(id)||(console.warn('нет элемента #'+id),{style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},addEventListener(){},appendChild(){},querySelector(){return null},querySelectorAll(){return[]},click(){},setAttribute(){}}),tr=()=>S.tracks[S.cur],SPB=()=>S.num*4,LN=()=>S.bars*SPB(),cl=(x,a,b)=>Math.max(a,Math.min(b,x));
 const cc=()=>tr().clips.find(c=>c.id==S.cc)||tr().clips[0],CL=()=>cc().l,uid=()=>Math.random().toString(36).slice(2,8);
 const allN=T=>{const r=[];T.clips.forEach(c=>c.notes.forEach(n=>{if(n.s<c.l)r.push({p:n.p,s:n.s+c.s,l:Math.min(n.l,c.l-n.s)})}));return r};
 const proj=()=>{const{bpm,bars,num,len,grid,rev,zx,zy,cur,tracks,loop,metro,hT,hP,tz,ph,kr,ks}=S;return{bpm,bars,num,len,grid,rev,zx,zy,cur,tracks,loop,metro,hT,hP,tz,ph,kr,ks}};
