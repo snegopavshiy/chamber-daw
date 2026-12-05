@@ -26,11 +26,10 @@
  <div id="tv"></div>
  <div id="mx" hidden></div>
  <div id="ed" hidden>
-  <div class="row"><button id="bk">← Таймлайн</button><select id="ins"></select><button id="mu">M</button><button id="so">S</button></div>
   <div class="row" id="tabs"></div>
   <div class="row" id="tl">
    <!-- Заменили цветные эмодзи на строгие символы -->
-   <button data-m="draw">✎</button><button data-m="erase">⌫</button><button data-m="hand">✥</button>
+   <button data-m="draw">✎</button><button data-m="erase">⌫</button><button data-m="hand">✥</button><button id="lc">⟲ клип</button>
    <select id="gr"><option value="1">сетка 1/16</option><option value="2">сетка 1/8</option><option value="4">сетка 1/4</option></select>
    <select id="ln"><option value="1">1/16</option><option value="2">1/8</option><option value="4">1/4</option><option value="8">1/2</option><option value="12">3/4</option><option value="16">1</option></select>
    <button id="xa">↔+</button><button id="xb">↔−</button><button id="ya">↕+</button><button id="yb">↕−</button><select id="kr"></select><select id="ks"></select>
@@ -47,17 +46,20 @@
   <label>Задержка / буфер <select id="al"><option value="interactive">Минимальная</option><option value="balanced">Сбалансированная</option><option value="playback">Стабильная</option><option value="0.02">Буфер 20 мс</option><option value="0.05">Буфер 50 мс</option><option value="0.1">Буфер 100 мс</option><option value="0.2">Буфер 200 мс</option></select></label>
   <label>Частота дискретизации <select id="ar"><option value="0">Авто (устройство)</option><option value="44100">44100 Гц</option><option value="48000">48000 Гц</option></select></label>
   <label>Упреждение планировщика <select id="aq"><option value="0.15">150 мс</option><option value="0.35">350 мс</option><option value="0.6">600 мс</option><option value="1">1 с</option></select></label>
-  <div id="ai" style="color:var(--mut);font:11px/1.5 var(--mono);margin-top:10px"></div></details>
+  <button id="rs">Перезапустить звук</button><div id="ai" style="color:var(--mut);font:11px/1.5 var(--mono);margin-top:10px"></div></details>
  <details><summary>Экспорт</summary><button id="xw">Экспорт WAV</button><button id="xm">Экспорт MIDI</button></details>
  <details><summary>Вид</summary>
   <label>Вкладки дорожек в редакторе <input id="vt" type="checkbox"></label>
-  <label>Панель инструментов <input id="vp" type="checkbox"></label></details>
+  <label>Панель инструментов <input id="vp" type="checkbox"></label>
+  <label>Плавающая кнопка Play/Stop <input id="vf" type="checkbox"></label>
+  <label>Спрашивать при удалении дорожки <input id="cd" type="checkbox"></label></details>
  <details><summary>Экран и отладка</summary><button id="fs">Во весь экран</button><label>Авто-полный экран <input id="fa" type="checkbox"></label><button id="dg">Журнал ошибок</button><button id="tt">Тест ошибки</button></details>
  <div id="ms"></div><button id="cl">Закрыть</button>
 </div></div>
 <div id="ts" hidden><div class="card"></div></div>
 <div id="rf" hidden><div class="card"></div></div>
 <div id="cm" hidden></div>
+<button id="fp">▶</button>
 <input type="file" id="lf" accept=".json,application/json" hidden>
 <script src="debug.js"></script>
 <script src="instruments.js"></script>

@@ -14,11 +14,14 @@ if (typeof COL !== 'undefined') {
   window.COL = TITANIUM_COLORS;
 }
 /* =================================== */
+/* Настройки интерфейса на устройстве (не в проекте): fl — плавающая кнопка Play/Stop, cd — спрашивать при удалении дорожки */
+const UI=(()=>{const d={fl:0,cd:1};try{return Object.assign(d,JSON.parse(localStorage.getItem('chamberdaw-ui')||'{}'))}catch(e){return d}})(),uiSave=()=>{try{localStorage.setItem('chamberdaw-ui',JSON.stringify(UI))}catch(e){}};
 
 
 /* ---------- drawing ---------- */
 const G=$('G'),K=$('K'),dpr=Math.min(window.devicePixelRatio||1,2);
-function size(c,w,h){const e=Math.min(dpr,Math.sqrt(1.4e7/(w*h)));c.width=Math.floor(w*e);c.height=Math.floor(h*e);c.style.width=w+'px';c.style.height=h+'px';const x=c.getContext('2d');x.setTransform(c.width/w,0,0,c.height/h,0,0);return x}
+/* размер меняем только при необходимости (переприсвоение width каждый кадр пересоздавало большой буфер); очистка — вручную */
+function size(c,w,h){const e=Math.min(dpr,Math.sqrt(1.4e7/(w*h))),pw=Math.floor(w*e),ph=Math.floor(h*e);if(c.width!=pw||c.height!=ph){c.width=pw;c.height=ph}c.style.width=w+'px';c.style.height=h+'px';const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.globalAlpha=1;x.setLineDash([]);x.setTransform(c.width/w,0,0,c.height/h,0,0);return x}
 function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)}
 const BLK=[1,3,6,8,10];let drag=null;
 function draw(){
@@ -36,7 +39,7 @@ function draw(){
   if(p%12==0){k.fillStyle=v('--mut');k.font='10px system-ui';k.fillText('C'+(Math.floor(p/12)-1),KW-22,(r+1)*RH-6)}}
  k.fillStyle=v('--line');k.fillRect(KW-1,0,1,H);
  const bs=SPB();
- for(let s=0;s<=W/SW;s++){c.fillStyle=v('--line');c.globalAlpha=s%bs==0?1:s%4==0?.7:.3;c.fillRect(s*SW,0,s%bs==0?2:1,H)}
+ for(let s=0;s<=W/SW;s+=S.grid||1){c.fillStyle=v('--line');c.globalAlpha=s%bs==0?1:s%4==0?.7:.3;c.fillRect(s*SW,0,s%bs==0?2:1,H)}
  c.globalAlpha=1;c.fillStyle='rgba(0,0,0,.3)';c.fillRect(CL()*SW,0,W-CL()*SW,H);c.fillStyle=v('--acc');c.fillRect(CL()*SW-1,0,2,H);c.fillStyle=v('--mut');c.font='10px system-ui';
  for(let b=0;b<W/SW/bs;b++)c.fillText(b+1+K0/bs,b*bs*SW+5,11);
  S.tracks.forEach((T,i)=>{if(i==S.cur||!act(T))return;c.globalAlpha=.28;c.fillStyle=COL[T.ci];
@@ -55,8 +58,7 @@ function tabs(){
 function ui(){
  const T=tr();
  $('bv').value=S.bpm;$('nu').value=S.num;$('bs').textContent=S.bars;
- $('ins').innerHTML=Object.keys(INST).map(k=>`<option value="${k}"${k==T.inst?' selected':''}>${INST[k].n}</option>`).join('');
- $('mu').classList.toggle('on',T.mute);$('so').classList.toggle('on',T.solo);
+ const k0=cc();$('lc').classList.toggle('on',!!(S.lr&&k0&&S.lr[0]==k0.s&&S.lr[1]==k0.s+k0.l));$('vf').checked=!!UI.fl;$('cd').checked=!!UI.cd;document.body.classList.toggle('fl',!!UI.fl);
  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==S.mode));
  $('ln').value=S.len;$('gr').value=S.grid;$('kr').value=S.kr|0;$('ks').value=S.ks||'none';$('lp').classList.toggle('on',S.loop);$('lr').classList.toggle('on',!!S.lr);$('me').classList.toggle('on',S.metro);
  document.body.classList.toggle('hT',!!S.hT);document.body.classList.toggle('hP',!!S.hP);$('vt').checked=!S.hT;$('vp').checked=!S.hP;
@@ -92,11 +94,19 @@ G.onpointerdown=e=>{
  lp={x:x0,y:y0,t:setTimeout(()=>{if(!lp)return;const{x,y}=lp;lp=null;drag=null;if(n&&!sel.has(n))sel=new Set([n]);draw();menu(x,y)},650)};
  draw();
 };
+/* рамка выделения: у края окна редактор сам листает, чтобы захватить невидимые ноты */
+let es=0;
+function boxUpd(q){const a=drag.a;drag.b=q;const x1=Math.min(a.x,q.x),x2=Math.max(a.x,q.x),y1=Math.min(a.y,q.y),y2=Math.max(a.y,q.y);
+ sel=new Set(cc().notes.filter(m=>m.s<x2&&m.s+m.l>x1&&(MAX-m.p)<y2&&(MAX-m.p)+1>y1));drawR()}
+function edge(){es=0;if(!drag||drag.t!='box'||!drag.e)return;
+ const sc=$('sc'),r=sc.getBoundingClientRect(),Z=56,f=(v,lo,hi)=>v<lo+Z?-Math.min(1,(lo+Z-v)/Z)*20:v>hi-Z?Math.min(1,(v-hi+Z)/Z)*20:0,
+  dx=f(drag.e.x,r.left+KW,r.right),dy=f(drag.e.y,r.top,r.bottom);
+ if(dx||dy){const x0=sc.scrollLeft,y0=sc.scrollTop;sc.scrollLeft+=dx;sc.scrollTop+=dy;if(sc.scrollLeft!=x0||sc.scrollTop!=y0)boxUpd(pos({clientX:drag.e.x,clientY:drag.e.y}))}
+ es=requestAnimationFrame(edge)}
 G.onpointermove=e=>{
  if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>SLOP)lpc();
  if(!drag)return;const q=pos(e),g=S.grid;
- if(drag.t=='box'){drag.b=q;const x1=Math.min(drag.a.x,q.x),x2=Math.max(drag.a.x,q.x),y1=Math.min(drag.a.y,q.y),y2=Math.max(drag.a.y,q.y);
-  sel=new Set(cc().notes.filter(m=>m.s<x2&&m.s+m.l>x1&&(MAX-m.p)<y2&&(MAX-m.p)+1>y1));drawR();return}
+ if(drag.t=='box'){drag.e={x:e.clientX,y:e.clientY};boxUpd(q);if(!es)es=requestAnimationFrame(edge);return}
  if(drag.t=='erase'){const h=hit(q);if(h){cc().notes.splice(cc().notes.indexOf(h),1);drawR()}return}
  if(!drag.go){
   if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<SLOP)return;
@@ -128,16 +138,14 @@ $('pl').onclick=()=>playing?stop():play();
 $('rw').onclick=()=>{stop();S.ph=0;$('sc').scrollLeft=0;$('tv').scrollLeft=0;placePH();save()};
 $('lp').onclick=()=>{S.loop=!S.loop;chg()};
 $('me').onclick=()=>{S.metro=!S.metro;chg()};
-$('lr').onclick=()=>{if(S.lr){S.lr=null;stop();chg();toast('Участок снят')}else toast('Участок: проведите по линейке таймлайна или «Зациклить клип»')};
+$('lc').onclick=()=>{const k=cc();if(!k)return;stop();S.lr=S.lr&&S.lr[0]==k.s&&S.lr[1]==k.s+k.l?null:[k.s,k.s+k.l];chg();toast(S.lr?'Клип зациклен':'Участок снят')};
+$('lr').onclick=()=>{if(S.lr){S.lr=null;stop();chg();toast('Участок снят')}else if(S.view=='roll'&&cc()){stop();S.lr=[cc().s,cc().s+cc().l];chg();toast('Клип зациклен')}else toast('Участок: проведите по линейке таймлайна или «Зациклить клип»')};
 $('bv').onchange=e=>{stop();S.bpm=cl(+e.target.value||90,40,220);chg()};
 $('nu').onchange=e=>{snap();stop();S.num=+e.target.value;fit();chg()};
 $('un').onclick=()=>{if(hist.length){fut.push(sn());rs(hist.pop());stop();mix();chg()}};
 $('rd').onclick=()=>{if(fut.length){hist.push(sn());rs(fut.pop());stop();mix();chg()}};
-$('mu').onclick=()=>{tr().mute=!tr().mute;mix();chg()};
-$('so').onclick=()=>{tr().solo=!tr().solo;mix();chg()};
-$('ins').onchange=e=>{tr().inst=e.target.value;save()};
 $('ln').onchange=e=>{snap();S.len=+e.target.value;save()};
-$('gr').onchange=e=>{S.grid=+e.target.value;save()};
+$('gr').onchange=e=>{S.grid=+e.target.value;save();draw()};
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;if(S.mode!='sel')sel.clear();chg()});
 $('xa').onclick=()=>{S.zx=Math.min(80,Math.round(S.zx*1.3));zoom()};
 $('xb').onclick=()=>{S.zx=Math.max(10,Math.round(S.zx/1.3));zoom()};
@@ -148,15 +156,18 @@ function dup(){if(!sel.size)return;const c=cc(),a=[...sel],s0=Math.min(...a.map(
 function del(){snap();cc().notes=cc().notes.filter(n=>!sel.has(n));sel.clear()}
 function qz(){snap();const g=S.grid,a=sel.size?[...sel]:cc().notes;a.forEach(n=>{n.s=cl(Math.round(n.s/g)*g,0,CL()-g);n.l=cl(Math.round(n.l/g)*g||g,g,CL()-n.s)})}
 function menu(x,y){
- const it=[['Выделить всё',()=>{sel=new Set(cc().notes)}],['Выделить рамкой',()=>{S.mode='sel'}]];
+ const it=[['Выделить всё',()=>{sel=new Set(cc().notes)}],['Выделить рамкой',()=>{S.mode='sel'}],['Зациклить клип',()=>{const k=cc();stop();S.lr=[k.s,k.s+k.l]}]];
  if(sel.size)it.push(['Копировать вправо',dup],['Квантовать к сетке',qz],['Удалить выделенное',del],['Снять выделение',()=>sel.clear()]);
  else it.push(['Квантовать все ноты',qz]);
  showMenu(x,y,it)}
+/* меню: первые 450 мс клики игнорируются (хвост долгого нажатия попадал в пункты), пункт не падает молча, меню сдвинуто от пальца */
 function showMenu(x,y,it){
- const m=$('cm');m.innerHTML='<div></div>';const b=m.firstChild;
- it.forEach(([t,f])=>{const k=document.createElement('button');k.textContent=t;k.onclick=()=>{m.hidden=true;f();chg()};b.appendChild(k)});
- m.hidden=false;b.style.left=Math.max(4,Math.min(x,innerWidth-224))+'px';b.style.top=Math.max(4,Math.min(y,innerHeight-it.length*44-24))+'px';
+ const m=$('cm');m.innerHTML='<div></div>';const b=m.firstChild;m._t=Date.now();
+ it.forEach(([t,f])=>{const k=document.createElement('button');k.textContent=t;k.onclick=()=>{m.hidden=true;try{f()}catch(e){console.error(e)}chg()};b.appendChild(k)});
+ m.hidden=false;b.style.left=Math.max(4,Math.min(x+10,innerWidth-224))+'px';b.style.top=Math.max(4,Math.min(y+14,innerHeight-it.length*44-24))+'px';
 }
+/* системное контекстное меню Android/Firefox отменяло касание (pointercancel) и ломало долгое нажатие */
+addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#G,#K,#tv,#cm'))e.preventDefault()},true);
 $('cm').onclick=e=>{if(e.target==$('cm'))$('cm').hidden=true};
 $('mm').onclick=()=>{$('mn').hidden=false;msg('');$('ai').textContent=audioInfo()};
 $('cl').onclick=()=>{$('mn').hidden=true};
@@ -169,7 +180,7 @@ $('bm').onclick=()=>{if(S.bars>1){snap();stop();S.bars--;fit();chg()}};
 $('bp').onclick=()=>{if(S.bars<32){stop();S.bars++;chg()}};
 $('xp').onclick=()=>dl('chamber-project.json',JSON.stringify(proj()));
 $('xm').onclick=()=>{const m=midi();dl('chamber-song.zip',zip('chamber-song.mid',m),'chamber-song.mid',m)};
-$('xw').onclick=async()=>{msg('Рендерю аудио…');try{const b=await render();const w=wav(b);await dl('chamber-mix.zip',zip('chamber-mix.wav',w),'chamber-mix.wav',w)}catch(e){msg('Ошибка рендера')}};
+$('xw').onclick=async()=>{msg('Рендерю аудио…');try{const b=await render();const w=wav(b);await dl('chamber-mix.zip',zip('chamber-mix.wav',w),'chamber-mix.wav',w)}catch(e){console.error(e);msg('Ошибка: '+(e&&e.message||e))}};
 $('lo').onclick=()=>$('lf').click();
 $('lf').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
@@ -257,34 +268,29 @@ $('tv').onpointerup=e=>tvUp(e,0);$('tv').onpointercancel=e=>tvUp(e,1);
 let tsT=null;
 function sheet(i){
  const T=S.tracks[i],h=$('ts'),c=h.firstChild,q=x=>c.querySelector(x);if(h.hidden)h._t=Date.now();h.hidden=false;tsT=T;c.style.setProperty('--c',COL[T.ci]);
- c.innerHTML=`<div class="th"><button class="dot"></button><input type="text" maxlength="14"></div>${T.nw?'<div class="tf"><select class="in"></select></div>':''}<div class="tf">${LB('Громкость','v')}${LB('Пан','p')}</div><div class="tf fl"></div><button class="d dng">Удалить дорожку</button><button class="x">Закрыть</button>`;
+ c.innerHTML=`<div class="th"><button class="dot"></button><input type="text" maxlength="14"></div><div class="tf"><select class="in"></select></div><div class="tf">${LB('Громкость','v')}${LB('Пан','p')}</div><button class="d dng">Удалить дорожку</button><button class="x">Закрыть</button>`;
  q('input[type=text]').value=T.n;q('.v').value=T.vol*100;q('.p').value=T.pan*100;
  const ins=q('.in');if(ins){ins.innerHTML=Object.keys(INST).map(k=>`<option value="${k}"${k==T.inst?' selected':''}>${INST[k].n}</option>`).join('');ins.onchange=e=>{T.inst=e.target.value;save()}}
  q('.dot').onclick=()=>{T.ci=(T.ci+1)%COL.length;save();sheet(i)};
  q('input[type=text]').oninput=e=>{T.n=e.target.value;save()};
- q('.d').onclick=()=>{if(S.tracks.length<2)return;snap();stop();S.tracks.splice(i,1);S.cur=Math.min(S.cur,S.tracks.length-1);h.hidden=true;chg()};
+ q('.d').onclick=()=>{if(S.tracks.length<2)return toast('Нужна хотя бы одна дорожка');
+  const run=()=>{snap();stop();S.tracks.splice(i,1);S.cur=Math.min(S.cur,S.tracks.length-1);tsT=null;h.hidden=true;chg()};
+  UI.cd?showMenu(innerWidth/2-110,innerHeight/2-70,[['Удалить «'+T.n+'»',run],['Отмена',()=>{}]]):run()};
  q('.v').oninput=e=>{T.vol=e.target.value/100;mix();save()};q('.p').oninput=e=>{T.pan=e.target.value/100;mix();save()};
- const fl=q('.fl');
- T.fx.forEach((x,j)=>{const d=document.createElement('div');d.className='fxc';d.innerHTML=`<button>✕</button><span>${FX[x.t].n}</span><input type="range" min="0" max="100">`;
-  const r=d.querySelector('input');r.value=x.v*100;r.oninput=e=>{x.v=e.target.value/100;mix();save()};
-  d.querySelector('button').onclick=()=>{snap();stop();M=null;T.fx.splice(j,1);save();sheet(i)};fl.appendChild(d)});
- const a=document.createElement('select');a.innerHTML='<option value="">＋ плагин</option>'+Object.keys(FX).map(k=>`<option value="${k}">${FX[k].n}</option>`).join('');
- a.onchange=()=>{if(!a.value)return;snap();stop();M=null;T.fx.push({t:a.value,v:.4});save();sheet(i)};fl.appendChild(a);
  q('.x').onclick=tsClose;
 }
 function tsClose(){if(tsT)delete tsT.nw;tsT=null;$('ts').hidden=true;save();ui()}
 /* 500 мс после открытия клик по подложке игнорируется: окно открывается на pointerdown, и «хвост» касания (click) попадал в подложку и сразу закрывал окно */
 $('ts').onclick=e=>{if(e.target==$('ts')&&Date.now()-($('ts')._t||0)>500)tsClose()};
 function go(v){S.view=v;pv=1;ui();if(v=='roll'){draw();const a=cc().notes,z=a.length?Math.max(...a.map(n=>n.p)):77;$('sc').scrollTop=Math.max(0,(MAX-z-4)*RH);$('sc').scrollLeft=0}viewNav()}
-$('bk').onclick=()=>go('tracks');
 $('vt').onchange=e=>{S.hT=!e.target.checked;chg();toast('Вкладки дорожек '+(S.hT?'скрыты':'показаны')+' (в редакторе)')};$('vp').onchange=e=>{S.hP=!e.target.checked;chg();toast('Панель инструментов '+(S.hP?'скрыта':'показана')+' (в редакторе)')};
 addEventListener('resize',()=>{if(S.view=='tracks')renderTL()});
 /* пока пользователь сам листает/тянет, автослежение за плейхедом молчит 2.5 с — иначе оно выдёргивает прокрутку и мешает работать с клипами */
 let uAt=0,pv=1,lst=0;
 const uAct=()=>Date.now()-uAt<2500,touch=()=>{uAt=Date.now()};
 [$('tv'),$('sc')].forEach(el=>{['pointerdown','wheel','touchstart','touchmove'].forEach(t=>el.addEventListener(t,touch,{passive:true,capture:true}));el.addEventListener('pointermove',e=>{if(e.buttons)touch()},{passive:true,capture:true})});
-Hooks.onStart=()=>{$('pl').textContent='■';pv=1;lst=0};
-Hooks.onStop=()=>{$('pl').textContent='▶';$('ph').style.display='none';placePH()};
+Hooks.onStart=()=>{$('pl').textContent='■';$('fp').textContent='■';pv=1;lst=0};
+Hooks.onStop=()=>{$('pl').textContent='▶';$('fp').textContent='▶';$('ph').style.display='none';placePH()};
 Hooks.onTick=st=>{
  const wrap=st<lst-1;lst=st;
  const p=$('tph'),tv=$('tv'),x=HW+st*SPx();
@@ -312,6 +318,9 @@ $('fa').onchange=e=>{setFA(e.target.checked);FA?goFS():fsOn()&&exitFS()};
 /* отладка */
 $('dg').onclick=()=>{$('mn').hidden=true;Debug.open()};
 $('tt').onclick=()=>{console.error('тестовая ошибка из настроек');$('mn').hidden=true;Debug.open()};
+$('vf').onchange=e=>{UI.fl=e.target.checked?1:0;uiSave();ui()};$('cd').onchange=e=>{UI.cd=e.target.checked?1:0;uiSave()};
+$('fp').onclick=()=>playing?stop():play();
+$('rs').onclick=()=>{audioApply();ensure();$('ai').textContent=audioInfo();toast('Звук перезапущен')};
 self.__dbgState=()=>({view:S.view,tracks:S.tracks.length,bars:S.bars,bpm:S.bpm,cur:S.cur,playing});
 
 self.__booted=true;
@@ -321,7 +330,7 @@ self.__booted=true;
 function pinch(el,cb){
  const P=new Map();let a=null;
  const D=()=>{const[p,q]=[...P.values()];return{dx:Math.max(40,Math.abs(p.x-q.x)),dy:Math.max(40,Math.abs(p.y-q.y)),mx:(p.x+q.x)/2,my:(p.y+q.y)/2}};
- el.addEventListener('pointerdown',e=>{if(e.pointerType=='mouse')return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size==2){e.stopPropagation();a=D();cb.start(a)}else if(P.size>2)e.stopPropagation()},true);
+ el.addEventListener('pointerdown',e=>{if(e.pointerType=='mouse')return;if(e.isPrimary&&P.size){P.clear();if(a){a=null;cb.end()}}P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size==2){e.stopPropagation();a=D();cb.start(a)}else if(P.size>2)e.stopPropagation()},true);
  el.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size==2&&a){e.stopPropagation();cb.move(D(),a)}},true);
  const up=e=>{if(!P.has(e.pointerId))return;const was=P.size;P.delete(e.pointerId);if(was>=2){e.stopPropagation();if(P.size<2&&a){a=null;cb.end()}}};
  el.addEventListener('pointerup',up,true);el.addEventListener('pointercancel',up,true);
@@ -354,14 +363,14 @@ function renderMX(){
  const t=$('mx');t.innerHTML='';
  S.tracks.forEach(T=>{
   const r=document.createElement('div');r.className='mr';r.style.setProperty('--c',COL[T.ci]);
-  r.innerHTML='<b></b><label class="lb">Гр<input class="v" type="range" min="0" max="100"></label><label class="lb">Пан<input class="p" type="range" min="-100" max="100"></label><button class="m">M</button><button class="s">S</button>';
+  r.innerHTML='<b></b><button class="m">M</button><button class="s">S</button><label class="lb a">Гр<input class="v" type="range" min="0" max="100"></label><label class="lb c">Пан<input class="p" type="range" min="-100" max="100"></label>';
   const q=x=>r.querySelector(x);q('b').textContent=T.n;q('.v').value=T.vol*100;q('.p').value=T.pan*100;
   q('.m').className='m'+(T.mute?' on':'');q('.s').className='s'+(T.solo?' on':'');
   q('.v').oninput=e=>{T.vol=e.target.value/100;mix();save()};q('.p').oninput=e=>{T.pan=e.target.value/100;mix();save()};
   q('.m').onclick=()=>{T.mute=!T.mute;mix();chg()};q('.s').onclick=()=>{T.solo=!T.solo;mix();chg()};
   t.appendChild(r)});
- const m=document.createElement('div');m.className='mr';m.style.setProperty('--c','var(--acc)');
- m.innerHTML='<b>Общий реверб</b><label class="lb">Зал<input type="range" min="0" max="100"></label>';
+ const m=document.createElement('div');m.className='mr rv';m.style.setProperty('--c','var(--acc)');
+ m.innerHTML='<b>Общий реверб</b><label class="lb a">Зал<input type="range" min="0" max="100"></label>';
  const i=m.querySelector('input');i.value=S.rev*100;i.oninput=e=>{snapG('rev');S.rev=e.target.value/100;mix();save()};t.appendChild(m);
 }
 function openRef(){
@@ -389,6 +398,7 @@ const Nav=(()=>{
  addEventListener('popstate',()=>{
   if(busy){busy=0;have=tgt;settle();return}
   have=Math.max(0,have-1);
+  {const cm=$('cm');if(!cm.hidden){cm.hidden=true;settle();return}} /* контекстное меню — не слой истории, «назад» просто закрывает его */
   if(Date.now()-openAt<350){settle();return} /* popstate сразу после открытия слоя — ложный: слой не закрываем, историю выравниваем */
   const l=st.pop();
   if(l){try{l.f()}catch(e){console.error(e)}}
@@ -403,8 +413,10 @@ const Nav=(()=>{
 function viewNav(){S.view!='tracks'?Nav.open('view',()=>go('tracks')):Nav.shut('view')}
 /* модалки: слой появляется/исчезает сам по атрибуту hidden — правки каждой кнопки закрытия не нужны */
 new MutationObserver(ms=>ms.forEach(m=>{const el=m.target;if(!['mn','ts','rf','cm'].includes(el.id))return;
- if(el.hidden)Nav.shut(el.id);else Nav.open(el.id,()=>{if(el.id=='ts')tsClose();else el.hidden=true})}))
+ if(!el.hidden)el._t=Date.now();if(el.id=='cm')return;if(el.hidden)Nav.shut(el.id);else Nav.open(el.id,()=>{if(el.id=='ts')tsClose();else el.hidden=true})}))
  .observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
+/* защита от «призрачного» клика: первые 450 мс после открытия окна/меню клики внутри гасятся */
+['mn','ts','rf','cm'].forEach(id=>$(id).addEventListener('click',e=>{if(Date.now()-($(id)._t||0)<450){e.stopImmediatePropagation();e.preventDefault()}},true));
 Debug.hook=on=>on?Nav.open('dbg',()=>Debug.hide()):Nav.shut('dbg');
 /* заставка: реальная очередь задач. Boot.task(promise) — для загрузки сэмплов */
 const Boot={n:0,d:0,t0:Date.now(),off:0,

@@ -36,7 +36,7 @@ function zip(nm,b){
 }
 const msg=t=>{$('ms').textContent=t};
 async function dl(f,data,f2,data2){
- const D=window.claude&&await claude.use('downloads');
+ let D=null;try{D=window.claude&&await claude.use('downloads')}catch(e){D=null}
  try{
   if(D){await D.save({filename:f,data})}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data2||data]));a.download=f2||f;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9e4)}

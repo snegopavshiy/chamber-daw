@@ -30,10 +30,21 @@ function mk(c){
 }
 function ramp(p,v,k){const n=ctx.currentTime;p.cancelScheduledValues(n);p.setValueAtTime(p.value,n);p.setTargetAtTime(v,n,k)}
 function mix(){if(!M)return;S.tracks.forEach((T,i)=>{const x=M.t[i];if(x){ramp(x.g.gain,act(T)?T.vol:0,.02);ramp(x.p.pan,T.pan,.02);x.fx.forEach((b,j)=>T.fx[j]&&b.set(T.fx[j].v))}});ramp(M.w.gain,S.rev,.05)}
+/* снять граф: плавно заглушить и отсоединить от выхода — иначе каждый play/stop оставлял живой ревербератор (накопление нагрузки → пропадание звука) */
+function drop(G){if(!G)return;try{G.m.gain.setTargetAtTime(0,ctx.currentTime,.03)}catch(e){}setTimeout(()=>{try{G.m.disconnect();G.w.disconnect()}catch(e){}},800)}
+/* контекст мог уснуть/прерваться/закрыться (фон, блокировка экрана, смена устройства вывода) — будим на любом жесте и по таймеру */
+function wake(){
+ if(!ctx)return;
+ if(ctx.state=='closed'){if(playing){playing=false;clearInterval(timer);Hooks.onStop()}M=null;ctx=null;return}
+ if(ctx.state!='running'){try{const p=ctx.resume();p&&p.catch&&p.catch(()=>{})}catch(e){}}
+}
+['pointerdown','touchend','keydown','visibilitychange','pageshow','focus'].forEach(t=>addEventListener(t,wake,{passive:true,capture:true}));
+setInterval(wake,3000);
 function ensure(){
- if(!ctx)ctx=newCtx();
- if(ctx.state!='running')ctx.resume();
- if(!M||M.t.length!=S.tracks.length)M=mk(ctx);
+ if(ctx&&ctx.state=='closed'){ctx=null;M=null}
+ if(!ctx){const c=ctx=newCtx();c.onstatechange=()=>console.log('audio: '+c.state)}
+ if(ctx.state!='running')wake();
+ if(!M||M.t.length!=S.tracks.length){drop(M);M=mk(ctx)}
 }
 function click(t,acc){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?1500:1000;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.06)}
 function prev(p){ensure();voice(ctx,tr().inst,p,ctx.currentTime+.01,.35,M.t[S.cur].g)}
@@ -49,7 +60,7 @@ function sched(){
 function play(){ensure();const[ra,rb]=rg(),d=60/S.bpm/4;p0=S.ph>=ra&&S.ph<rb?S.ph:ra;t0=nl=ctx.currentTime+.1-(p0-ra)*d;passes=0;playing=true;sched();timer=setInterval(sched,40);Hooks.onStart();raf()}
 function stop(){
  if(!playing)return;playing=false;clearInterval(timer);
- if(M){M.m.gain.setTargetAtTime(0,ctx.currentTime,.03);M=null}
+ drop(M);M=null;
  Hooks.onStop();
 }
 function raf(){
