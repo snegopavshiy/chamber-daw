@@ -43,7 +43,11 @@
  <details open><summary>Проект</summary>
   <label>Тактов <span class="st"><button id="bm">−</button><span id="bs"></span><button id="bp">+</button></span></label>
   <button id="xp">Сохранить проект (.json)</button><button id="lo">Загрузить проект</button><button id="nw">Новый проект</button></details>
- <details><summary>Звук</summary><label>Общий реверб <input id="rv" type="range" min="0" max="100"></label></details>
+ <details><summary>Звук (система)</summary>
+  <label>Задержка / буфер <select id="al"><option value="interactive">Минимальная</option><option value="balanced">Сбалансированная</option><option value="playback">Стабильная</option><option value="0.02">Буфер 20 мс</option><option value="0.05">Буфер 50 мс</option><option value="0.1">Буфер 100 мс</option><option value="0.2">Буфер 200 мс</option></select></label>
+  <label>Частота дискретизации <select id="ar"><option value="0">Авто (устройство)</option><option value="44100">44100 Гц</option><option value="48000">48000 Гц</option></select></label>
+  <label>Упреждение планировщика <select id="aq"><option value="0.15">150 мс</option><option value="0.35">350 мс</option><option value="0.6">600 мс</option><option value="1">1 с</option></select></label>
+  <div id="ai" style="color:var(--mut);font:11px/1.5 var(--mono);margin-top:10px"></div></details>
  <details><summary>Экспорт</summary><button id="xw">Экспорт WAV</button><button id="xm">Экспорт MIDI</button></details>
  <details><summary>Вид</summary>
   <label>Вкладки дорожек в редакторе <input id="vt" type="checkbox"></label>

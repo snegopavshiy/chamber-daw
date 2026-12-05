@@ -50,11 +50,11 @@ function tabs(){
  S.tracks.forEach((T,i)=>{const b=document.createElement('button');b.style.setProperty('--c',COL[T.ci]);
   b.className=(i==S.cur?'on ':'')+(act(T)?'':'mt');const ic=document.createElement('i');b.appendChild(ic);b.appendChild(document.createTextNode(T.n.slice(0,8)));
   b.onclick=()=>{S.cur=i;sel.clear();ui();draw();save()};t.appendChild(b)});
- const a=document.createElement('button');a.textContent='＋';a.onclick=()=>{if(S.tracks.length>=12)return;snap();stop();S.tracks.push(mkT('Дорожка '+(S.tracks.length+1),'strings',S.tracks.length));S.cur=S.tracks.length-1;sel.clear();ui();draw();save()};t.appendChild(a);
+ const a=document.createElement('button');a.textContent='＋';a.onclick=addT;t.appendChild(a);
 }
 function ui(){
  const T=tr();
- $('bv').value=S.bpm;$('nu').value=S.num;$('bs').textContent=S.bars;$('rv').value=S.rev*100;
+ $('bv').value=S.bpm;$('nu').value=S.num;$('bs').textContent=S.bars;
  $('ins').innerHTML=Object.keys(INST).map(k=>`<option value="${k}"${k==T.inst?' selected':''}>${INST[k].n}</option>`).join('');
  $('mu').classList.toggle('on',T.mute);$('so').classList.toggle('on',T.solo);
  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==S.mode));
@@ -132,10 +132,13 @@ function showMenu(x,y,it){
  m.hidden=false;b.style.left=Math.max(4,Math.min(x,innerWidth-224))+'px';b.style.top=Math.max(4,Math.min(y,innerHeight-it.length*44-24))+'px';
 }
 $('cm').onclick=e=>{if(e.target==$('cm'))$('cm').hidden=true};
-$('mm').onclick=()=>{$('mn').hidden=false;msg('')};
+$('mm').onclick=()=>{$('mn').hidden=false;msg('');$('ai').textContent=audioInfo()};
 $('cl').onclick=()=>{$('mn').hidden=true};
 $('mn').onclick=e=>{if(e.target==$('mn'))$('mn').hidden=true};
-$('rv').oninput=e=>{S.rev=e.target.value/100;mix();save()};
+/* системные настройки звука */
+$('al').value=AUD.lat;$('ar').value=AUD.sr;$('aq').value=AUD.la;
+const aSet=(id,k,re)=>{$(id).onchange=e=>{AUD[k]=k=='lat'?e.target.value:+e.target.value;audioSave();if(re){audioApply();ensure()}$('ai').textContent=audioInfo()}};
+aSet('al','lat',1);aSet('ar','sr',1);aSet('aq','la',0);
 $('bm').onclick=()=>{if(S.bars>1){snap();stop();S.bars--;fit();chg()}};
 $('bp').onclick=()=>{if(S.bars<32){stop();S.bars++;chg()}};
 $('xp').onclick=()=>dl('chamber-project.json',JSON.stringify(proj()));
@@ -155,7 +158,8 @@ $('nw').onclick=()=>{snap();stop();S.tracks=[mkT('Дорожка 1','piano',0)];
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const LH=64,HW=92,SPx=()=>S.tz/SPB(),LB=(t,c)=>`<label class="lb">${t}<input class="${c}" type="range" min="${c=='p'?-100:0}" max="100"></label>`;
 function placePH(){const p=$('tph');if(p)p.style.left=HW+S.ph*SPx()+'px'}
-function addT(){if(S.tracks.length>=12)return;snap();stop();S.tracks.push(mkT('Дорожка '+(S.tracks.length+1),'strings',S.tracks.length));S.cur=S.tracks.length-1;chg()}
+/* nw=1 — дорожка ещё не настроена: окно покажет выбор инструмента, при закрытии флаг снимается */
+function addT(){if(S.tracks.length>=12)return;snap();stop();const T=mkT('Дорожка '+(S.tracks.length+1),'strings',S.tracks.length);T.nw=1;S.tracks.push(T);S.cur=S.tracks.length-1;sel.clear();chg();sheet(S.cur)}
 function clipDraw(cv,T,c,px){const w=Math.max(1,c.l*px),h=LH-8,x=size(cv,w,h);if(!c.notes.length)return;let a=999,z=0;c.notes.forEach(n=>{a=Math.min(a,n.p);z=Math.max(z,n.p)});const r=Math.max(10,z-a+1);x.fillStyle=COL[T.ci];c.notes.forEach(n=>{if(n.s<c.l)x.fillRect(n.s*px,16+(z-n.p)/r*(h-24),Math.max(2,Math.min(n.l,c.l-n.s)*px-1),Math.max(2,(h-24)/r))})}
 function renderTL(){
  const t=$('tv'),px=SPx(),W=LN()*px+70+(t.clientWidth||0),sl=t.scrollLeft,st=t.scrollTop,g=document.createElement('div'),E=(c,h)=>{const d=document.createElement('div');d.className=c;if(h)d.innerHTML=h;return d};
@@ -211,15 +215,15 @@ $('tv').onpointerup=$('tv').onpointercancel=()=>{
  if(g.mv){chg();return}
  if(g.t&&g.c){S.cur=g.ti;S.cc=g.c.id;go('roll')}else if(g.t&&g.empty){S.cur=g.ti;ui()}
 };
+let tsT=null;
 function sheet(i){
- const T=S.tracks[i],h=$('ts'),c=h.firstChild,q=x=>c.querySelector(x);h.hidden=false;c.style.setProperty('--c',COL[T.ci]);
- c.innerHTML=`<div class="th"><button class="dot"></button><input type="text" maxlength="14"></div><div class="tf"><select class="in"></select></div><div class="tf">${LB('Громкость','v')}${LB('Пан','p')}</div><div class="tf fl"></div><button class="d dng">Удалить дорожку</button><button class="x">Закрыть</button>`;
+ const T=S.tracks[i],h=$('ts'),c=h.firstChild,q=x=>c.querySelector(x);if(h.hidden)h._t=Date.now();h.hidden=false;tsT=T;c.style.setProperty('--c',COL[T.ci]);
+ c.innerHTML=`<div class="th"><button class="dot"></button><input type="text" maxlength="14"></div>${T.nw?'<div class="tf"><select class="in"></select></div>':''}<div class="tf">${LB('Громкость','v')}${LB('Пан','p')}</div><div class="tf fl"></div><button class="d dng">Удалить дорожку</button><button class="x">Закрыть</button>`;
  q('input[type=text]').value=T.n;q('.v').value=T.vol*100;q('.p').value=T.pan*100;
- q('.in').innerHTML=Object.keys(INST).map(k=>`<option value="${k}"${k==T.inst?' selected':''}>${INST[k].n}</option>`).join('');
+ const ins=q('.in');if(ins){ins.innerHTML=Object.keys(INST).map(k=>`<option value="${k}"${k==T.inst?' selected':''}>${INST[k].n}</option>`).join('');ins.onchange=e=>{T.inst=e.target.value;save()}}
  q('.dot').onclick=()=>{T.ci=(T.ci+1)%COL.length;save();sheet(i)};
  q('input[type=text]').oninput=e=>{T.n=e.target.value;save()};
  q('.d').onclick=()=>{if(S.tracks.length<2)return;snap();stop();S.tracks.splice(i,1);S.cur=Math.min(S.cur,S.tracks.length-1);h.hidden=true;chg()};
- q('.in').onchange=e=>{T.inst=e.target.value;save()};
  q('.v').oninput=e=>{T.vol=e.target.value/100;mix();save()};q('.p').oninput=e=>{T.pan=e.target.value/100;mix();save()};
  const fl=q('.fl');
  T.fx.forEach((x,j)=>{const d=document.createElement('div');d.className='fxc';d.innerHTML=`<button>✕</button><span>${FX[x.t].n}</span><input type="range" min="0" max="100">`;
@@ -227,9 +231,11 @@ function sheet(i){
   d.querySelector('button').onclick=()=>{snap();stop();M=null;T.fx.splice(j,1);save();sheet(i)};fl.appendChild(d)});
  const a=document.createElement('select');a.innerHTML='<option value="">＋ плагин</option>'+Object.keys(FX).map(k=>`<option value="${k}">${FX[k].n}</option>`).join('');
  a.onchange=()=>{if(!a.value)return;snap();stop();M=null;T.fx.push({t:a.value,v:.4});save();sheet(i)};fl.appendChild(a);
- q('.x').onclick=()=>{h.hidden=true;ui()};
+ q('.x').onclick=tsClose;
 }
-$('ts').onclick=e=>{if(e.target==$('ts')){$('ts').hidden=true;ui()}};
+function tsClose(){if(tsT)delete tsT.nw;tsT=null;$('ts').hidden=true;save();ui()}
+/* 500 мс после открытия клик по подложке игнорируется: окно открывается на pointerdown, и «хвост» касания (click) попадал в подложку и сразу закрывал окно */
+$('ts').onclick=e=>{if(e.target==$('ts')&&Date.now()-($('ts')._t||0)>500)tsClose()};
 function go(v){S.view=v;pv=1;ui();if(v=='roll'){draw();const a=cc().notes,z=a.length?Math.max(...a.map(n=>n.p)):77;$('sc').scrollTop=Math.max(0,(MAX-z-4)*RH);$('sc').scrollLeft=0}viewNav()}
 $('bk').onclick=()=>go('tracks');
 $('vt').onchange=e=>{S.hT=!e.target.checked;chg();toast('Вкладки дорожек '+(S.hT?'скрыты':'показаны')+' (в редакторе)')};$('vp').onchange=e=>{S.hP=!e.target.checked;chg();toast('Панель инструментов '+(S.hP?'скрыта':'показана')+' (в редакторе)')};
@@ -331,7 +337,7 @@ ui();
 /* ---------- навигация: «назад» (History API) ---------- */
 /* История = [база, «дом», слой1, слой2…]. Окно/панель/вид — слой; жест «назад» закрывает верхний. На «доме» жест гасится. */
 const Nav=(()=>{
- const st=[];let have=1,busy=0,tgt=1,warn=0;
+ const st=[];let have=1,busy=0,tgt=1,warn=0,openAt=0;
  try{history.replaceState({chb:0},'');history.pushState({chb:1},'')}catch(e){}
  const want=()=>st.length+1;
  function settle(){
@@ -344,20 +350,21 @@ const Nav=(()=>{
  addEventListener('popstate',()=>{
   if(busy){busy=0;have=tgt;settle();return}
   have=Math.max(0,have-1);
+  if(Date.now()-openAt<350){settle();return} /* popstate сразу после открытия слоя — ложный: слой не закрываем, историю выравниваем */
   const l=st.pop();
   if(l){try{l.f()}catch(e){console.error(e)}}
   else if(!warn++)toast('Выход — жестом «Домой»');
   settle();
  });
  return{
-  open(id,f){const l=st.find(x=>x.id==id);if(l)l.f=f;else{st.push({id,f});settle()}},
+  open(id,f){const l=st.find(x=>x.id==id);if(l)l.f=f;else{st.push({id,f});openAt=Date.now();settle()}},
   shut(id){const i=st.findIndex(x=>x.id==id);if(i>=0){st.splice(i,1);settle()}}
  };
 })();
 function viewNav(){S.view!='tracks'?Nav.open('view',()=>go('tracks')):Nav.shut('view')}
 /* модалки: слой появляется/исчезает сам по атрибуту hidden — правки каждой кнопки закрытия не нужны */
 new MutationObserver(ms=>ms.forEach(m=>{const el=m.target;if(!['mn','ts','rf','cm'].includes(el.id))return;
- if(el.hidden)Nav.shut(el.id);else Nav.open(el.id,()=>{el.hidden=true;if(el.id=='ts')ui()})}))
+ if(el.hidden)Nav.shut(el.id);else Nav.open(el.id,()=>{if(el.id=='ts')tsClose();else el.hidden=true})}))
  .observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
 Debug.hook=on=>on?Nav.open('dbg',()=>Debug.hide()):Nav.shut('dbg');
 /* заставка: реальная очередь задач. Boot.task(promise) — для загрузки сэмплов */

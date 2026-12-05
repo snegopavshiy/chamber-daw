@@ -2,6 +2,21 @@
 /* ПЛАН: сенды и анализатор (AnalyserNode на мастере) — позже; точка вставки — mk(). Цель: стабильность и плавность звука. */
 const Hooks={onStart(){},onStop(){},onTick(){}};
 let ctx,M,playing=false,nl=0,t0=0,timer=0,passes=0;
+/* Системные настройки звука — на устройстве (не в проекте): lat — latencyHint (имя или секунды), sr — частота (0 = авто), la — упреждение планировщика, с */
+const AUD=(()=>{const d={lat:'interactive',sr:0,la:.35};try{return Object.assign(d,JSON.parse(localStorage.getItem('chamberdaw-audio')||'{}'))}catch(e){return d}})();
+const audioSave=()=>{try{localStorage.setItem('chamberdaw-audio',JSON.stringify(AUD))}catch(e){}};
+function newCtx(){
+ const C=window.AudioContext||window.webkitAudioContext,o={latencyHint:isNaN(+AUD.lat)?AUD.lat:+AUD.lat};
+ if(+AUD.sr>0)o.sampleRate=+AUD.sr;
+ try{return new C(o)}catch(e){console.warn('AudioContext: параметры не приняты ('+(e&&e.message)+'), взяты стандартные');return new C()}
+}
+/* применить смену lat/sr: контекст закрывается и пересоздаётся при следующем ensure() */
+function audioApply(){stop();M=null;if(ctx){try{const p=ctx.close();p&&p.catch&&p.catch(()=>{})}catch(e){}ctx=null}}
+function audioInfo(){
+ if(!ctx)return 'Движок запустится при первом воспроизведении.';
+ const f=x=>x?(x*1000).toFixed(1)+' мс':'—';
+ return 'Сейчас: '+ctx.sampleRate+' Гц · базовая задержка '+f(ctx.baseLatency)+' · вывод '+f(ctx.outputLatency)+' · '+ctx.state;
+}
 const act=T=>!T.mute&&(!S.tracks.some(x=>x.solo)||T.solo);
 function mk(c){
  const m=c.createGain();m.gain.value=.9;m.connect(c.destination);
@@ -14,7 +29,7 @@ function mk(c){
 function ramp(p,v,k){const n=ctx.currentTime;p.cancelScheduledValues(n);p.setValueAtTime(p.value,n);p.setTargetAtTime(v,n,k)}
 function mix(){if(!M)return;S.tracks.forEach((T,i)=>{const x=M.t[i];if(x){ramp(x.g.gain,act(T)?T.vol:0,.02);ramp(x.p.pan,T.pan,.02);x.fx.forEach((b,j)=>T.fx[j]&&b.set(T.fx[j].v))}});ramp(M.w.gain,S.rev,.05)}
 function ensure(){
- if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();
+ if(!ctx)ctx=newCtx();
  if(ctx.state!='running')ctx.resume();
  if(!M||M.t.length!=S.tracks.length)M=mk(ctx);
 }
@@ -22,7 +37,7 @@ function click(t,acc){const o=ctx.createOscillator(),g=ctx.createGain();o.freque
 function prev(p){ensure();voice(ctx,tr().inst,p,ctx.currentTime+.01,.35,M.t[S.cur].g)}
 function sched(){
  const d=60/S.bpm/4,ld=LN()*d;
- while(nl<ctx.currentTime+.35){
+ while(nl<ctx.currentTime+(+AUD.la||.35)){
   if(!S.loop&&passes>=1)return;
   const f=passes?0:S.ph;
   S.tracks.forEach((T,i)=>{const x=M.t[i];if(x&&act(T))allN(T).forEach(n=>{if(n.s>=f)voice(ctx,T.inst,n.p,nl+n.s*d,n.l*d*.97,x.g)})});
